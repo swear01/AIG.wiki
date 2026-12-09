@@ -27,3 +27,4 @@
 | 2026-12-10 | 探索結果取「保存的最佳狀態」和「流程重播」中較好的一個；LLM 提早結束時，只要預算還有就請它繼續。 | GPU pass 不可重現，重播可能超過深度上限；一個長 session 比多個短 session 取最佳更好。 | [#118](https://github.com/swear01/AIG/pull/118) |
 | 2026-12-10 | `aig` 本身不含 LLM 呼叫，只提供介面（協定、單輪指令、差異檢查點、`last_ms`、MCP server、driver）。呼叫 LLM 的 harness 移到 repo 外。 | 引擎與實驗用的 LLM 設定分開；repo 只描述 LLM 該怎麼使用工具。 | [LLM 介面](LLM-Interface) |
 | 2026-12-10 | 建立 GitHub wiki；改到 CLI、行為或結果的 PR 必須同時更新 wiki。 | 讓使用者隨時知道工具現在是什麼、怎麼用。 | [開發](Development#wiki-維護) |
+| 2026-12-10 | `fraig` 的 SAT 階段在反例證明會往下層層否證時，先用完整 CaDiCaL 解一類最高的候選（類別頭），用它的反例取消其餘候選；何時解類別頭由該類已量到的成本決定，不設大小門檻。 | oski15a08b00s-comb 上一類 14,993 個候選從下往上逐一否證，cone 越來越深，近八成因編碼上限而未定；類別頭一次呼叫就否證全部，fraig 從 9.8 s 降到 1.1 s。 | [#121](https://github.com/swear01/AIG/pull/121) |
