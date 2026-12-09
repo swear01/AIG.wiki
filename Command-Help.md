@@ -1,0 +1,278 @@
+# 指令說明（自動產生）
+
+這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
+
+產生時的原始碼 commit `348dc1b`。各指令的白話說明見 [指令參考](Command-Reference)。
+
+## aig
+
+```text
+AIG optimizer
+
+
+aig [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+  -f,     --file TEXT         Run commands from a script (batch mode)
+  -t,     --threads UINT:POSITIVE 
+                              Maximum CPU threads (default: all available)
+          --backend TEXT:{cpu,gpu} 
+                              Optimization backend (cpu or gpu)
+```
+
+## read
+
+```text
+Read a combinational AIGER file
+
+
+read [OPTIONS] input
+
+
+POSITIONALS:
+  input TEXT REQUIRED         Input .aig/.aag file
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## rewrite
+
+```text
+One round of single-output rewriting
+
+
+rewrite [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit
+          --rounds UINT       Rounds in this command (default 1; 0 = until no AND is removed,
+                              or with -d until
+                              the depth no longer drops)
+  -z,     --zero-gain Excludes: --depth 
+                              Also accept replacements that remove no AND (ABC rewrite -z)
+  -d,     --depth Excludes: --zero-gain 
+                              Lower the depth instead: balanced sums of products over 4-input
+                              cuts (ABC &if -g -K 4)
+          --relax UINT Needs: --depth 
+                              With -d: levels allowed above the best depth the restructuring
+                              reaches (default 0)
+  -v Needs: --depth           With -d: print the counts and times of every round when the
+                              command ends
+```
+
+## rewrite_pair
+
+```text
+One round of two-output joint rewriting
+
+
+rewrite_pair [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit
+          --max-candidates UINT 
+                              Total candidate budget
+```
+
+## balance
+
+```text
+Rebalance AND trees
+
+
+balance [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit
+  -l                          Allow sharing across levels within the global depth limit
+```
+
+## refactor
+
+```text
+Factor single-output cuts
+
+
+refactor [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+  -N UINT:UINT in [2 - 12]    Maximum cut leaves (default 10)
+          --max-depth UINT    Global logic depth limit
+  -z                          Also accept replacements that remove no AND
+  -l                          Allow depth growth within the global limit
+```
+
+## run
+
+```text
+Execute queued rewrites
+
+
+run [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## stats
+
+```text
+Report AND count and depth
+
+
+stats [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## write
+
+```text
+Write the current AIG as binary AIGER
+
+
+write [OPTIONS] output
+
+
+POSITIONALS:
+  output TEXT REQUIRED        Output .aig file
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## resub
+
+```text
+One round of Boolean resubstitution
+
+
+resub [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+  -K UINT:INT in [4 - 12]     Maximum cut leaves (4 to 12, default 8)
+  -N UINT:INT in [0 - 2]      Maximum added ANDs (0 to 2, default 1)
+          --max-depth UINT    Global logic depth limit
+  -z,     --zero-gain         Also accept replacements with zero AND gain
+  -l                          Also forbid increasing the level of any replaced root
+  -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares (0 to 9, default 0 =
+                              none)
+```
+
+## resyn2rs
+
+```text
+Run the balance, rewrite, refactor and resubstitution sequence
+
+
+resyn2rs [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit for every pass
+  -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares in every resub (0 to
+                              9, default 0)
+```
+
+## fraig
+
+```text
+Merge functionally equivalent nodes, each merge proven
+
+
+fraig [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+  -K UINT:INT in [2 - 16]     Leaf limit of a proof window (2 to 16, default 16)
+  -N UINT:INT in [1 - 1024]   ANDs a window may expand (1 to 1024, default 256)
+  -W UINT:INT in [1 - 4096]   Random simulation words per round (1 to 4096, default 64)
+          --rounds UINT       Rounds in this command (default 1; 0 = until a round proves no
+                              merge and finds no
+                              new counterexample)
+  -C UINT:UINT in [0 - 1073741824] 
+                              Conflict limit of one CPU SAT call for the pairs the device
+                              leaves open
+                              (default 1000; 0 = no SAT stage)
+          --max-depth UINT    Global logic depth limit
+  -v                          Print the counts and times of every round when the command ends
+```
+
+## checkpoint
+
+```text
+Remember the current graph under a name
+
+
+checkpoint [OPTIONS] name
+
+
+POSITIONALS:
+  name TEXT REQUIRED          Checkpoint name
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## restore
+
+```text
+Make a checkpoint the current graph
+
+
+restore [OPTIONS] name
+
+
+POSITIONALS:
+  name TEXT REQUIRED          Checkpoint name
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## discard
+
+```text
+Forget a checkpoint
+
+
+discard [OPTIONS] name
+
+
+POSITIONALS:
+  name TEXT REQUIRED          Checkpoint name
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
+
+## checkpoints
+
+```text
+List checkpoints and their memory
+
+
+checkpoints [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+```
