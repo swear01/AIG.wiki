@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit `348dc1b`。各指令的白話說明見 [指令參考](Command-Reference)。
+產生時的原始碼 commit 為 `484e216`。各指令的白話說明見 [指令參考](Command-Reference)。
 
 ## aig
 
@@ -82,6 +82,8 @@ OPTIONS:
 ```
 
 ## balance
+
+別名：`b`
 
 ```text
 Rebalance AND trees
