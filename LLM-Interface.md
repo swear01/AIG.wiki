@@ -92,7 +92,7 @@ GPU 檢查點是差異紀錄。`resub`、`refactor`、`fraig` 之後的紀錄通
 
 ## 給 LLM 代理的建議指示
 
-下面是可直接放進系統提示的英文版本，內容與目前 `main` 的指令一致：
+下面是可直接放進系統提示的英文版本，內容與目前 `main` 的指令一致。完整版本（含起始提示和續跑訊息）見 `tools/explore/LLM_GUIDE.md`：
 
 ```text
 You are optimizing an And-Inverter Graph with a GPU logic-synthesis engine, through tools.
@@ -133,4 +133,4 @@ Use checkpoint/restore to branch: try an idea, compare, go back. Batch several c
 
 ## 外部 harness
 
-實驗用的 harness 會跑 resyn2 基準，啟動無頭 LLM，只給它上述 MCP 工具，不帶其他設定。它在預算用完前會請 LLM 繼續，最後取「保存的最佳狀態」和「流程重播」中較好的一個，用 `&cec` 驗證。這個 harness 正從 repo 移到獨立的位置，介面以本頁和 `tools/explore/README.md` 為準。到目前為止的結果見 [效能與結果](Benchmarks#llm-流程探索)。
+實驗用的 harness 會跑 resyn2 基準，啟動無頭 LLM，只給它上述 MCP 工具，不帶其他設定。它在預算用完前會請 LLM 繼續，最後取「保存的最佳狀態」和「流程重播」中較好的一個，用 `&cec` 驗證。這個 harness 已移出 repo，可以接不同的模型供應商；它和 repo 的介面（MCP 設定欄位、`progress.json`、控制 socket、建議提示）寫在 `tools/explore/LLM_GUIDE.md` 和 `tools/explore/README.md`。到目前為止的結果見 [效能與結果](Benchmarks#llm-流程探索)。
