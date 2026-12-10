@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `8fed26d`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `9ad991e`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 ## aig
 
@@ -22,9 +22,9 @@ OPTIONS:
                               Optimization backend (cpu or gpu)
 ```
 
-## 指令
+以下每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
-### read
+## read
 
 ```text
 Read a combinational AIGER file
@@ -40,7 +40,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### rewrite
+## rewrite
 
 ```text
 One round of single-output rewriting
@@ -67,7 +67,7 @@ OPTIONS:
                               command ends
 ```
 
-### rewrite_pair
+## rewrite_pair
 
 ```text
 One round of two-output joint rewriting
@@ -83,7 +83,9 @@ OPTIONS:
                               Total candidate budget
 ```
 
-### balance
+## balance
+
+別名：`b`
 
 ```text
 Rebalance AND trees
@@ -98,7 +100,7 @@ OPTIONS:
   -l                          Allow sharing across levels within the global depth limit
 ```
 
-### refactor
+## refactor
 
 ```text
 Factor single-output cuts
@@ -115,7 +117,7 @@ OPTIONS:
   -l                          Allow depth growth within the global limit
 ```
 
-### run
+## run
 
 ```text
 Execute queued rewrites
@@ -128,7 +130,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### stats
+## stats
 
 ```text
 Report AND count and depth
@@ -141,7 +143,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### write
+## write
 
 ```text
 Write the current AIG as binary AIGER
@@ -157,7 +159,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### resub
+## resub
 
 ```text
 One round of Boolean resubstitution
@@ -177,7 +179,7 @@ OPTIONS:
                               none)
 ```
 
-### fraig
+## fraig
 
 ```text
 Merge functionally equivalent nodes, each merge proven
@@ -202,7 +204,7 @@ OPTIONS:
   -v                          Print the counts and times of every round when the command ends
 ```
 
-### checkpoint
+## checkpoint
 
 ```text
 Remember the current graph under a name
@@ -218,7 +220,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### restore
+## restore
 
 ```text
 Make a checkpoint the current graph
@@ -234,7 +236,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### discard
+## discard
 
 ```text
 Forget a checkpoint
@@ -250,7 +252,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-### checkpoints
+## checkpoints
 
 ```text
 List checkpoints and their memory
