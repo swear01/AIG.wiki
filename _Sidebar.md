@@ -14,6 +14,7 @@
 - [rewrite（-z、-d）](Command-rewrite)
 - [cover](Command-cover)
 - [refactor](Command-refactor)
+- [dcrefactor](Command-dcrefactor)
 - [resub](Command-resub)
 - [fraig](Command-fraig)
 - [檢查點](Command-Checkpoints)
