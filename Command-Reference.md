@@ -34,9 +34,10 @@
 | `qualrs [--max-depth D]` | 具名流程，AND 和深度都比 `resyn2rs` 少 | `resyn2rs`；`fraig`；`rewrite -d --relax 1`；`resyn2rs`；`resyn2rs` |
 | `depthrs [--max-depth D]` | 具名流程，深度最低，通常多花一些 AND | `resyn2rs`；`rewrite -d --rounds 0`；`resyn2rs` |
 | `cleanrs [--max-depth D]` | 具名流程，幾乎不加時間地比 `resyn2rs` 再省一些 AND | `resyn2rs`；`refactor`；`rewrite -z`；`balance` |
+| `polish [--max-depth D]` | 具名流程，給已經最佳化、深度已定的圖在同一深度內再省 AND；重複執行到 AND 不再減少 | `resyn2rs -F 2`；`resub -K 12 -N 2 -F 4`；`rewrite -z`；`refactor -z -N 12`；`resub -K 10 -N 2 -F 2 -z` |
 | resyn2（腳本，不是指令） | ABC 的標準流程，也是這個專案比較品質和速度的基準 | `balance`；`rewrite`；`refactor`；`balance`；`rewrite`；`rewrite -z`；`balance`；`refactor -z`；`rewrite -z`；`balance`。比較時每一步都帶同一個 `--max-depth D`，D 通常取原始輸入的深度。 |
 
-具名流程（`kick3`、`qualrs`、`depthrs`、`cleanrs`）的 `--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限，`resyn2rs` 步驟照它自己的規則逐步保層，所以整條流程不會增加深度。任何一步失敗就停下，已完成的步驟保留。`-h` 列出展開後的步驟。
+具名流程（`kick3`、`qualrs`、`depthrs`、`cleanrs`、`polish`）的 `--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（`resyn2rs` 步驟照它自己的規則逐步保層），`polish` 則以整條流程開始時的深度為每一步的上限，所以流程不會增加深度。任何一步失敗就停下，已完成的步驟保留。`-h` 列出展開後的步驟。
 
 ## 怎麼挑指令
 
@@ -47,7 +48,7 @@
 | 跳出局部最佳 | `rewrite -z`、`refactor -z`：AND 不變，但改變結構，讓下一條指令找到新機會 |
 | 合併功能重複的邏輯 | `fraig`，其他指令都做不到這件事 |
 | 一條標準流程 | resyn2 腳本或 `resyn2rs`，見 [別名](#別名) |
-| 更好的起點 | 具名流程：AND 最少用 `kick3`，AND 和深度一起降用 `qualrs`，深度最低用 `depthrs`，便宜地多省一點用 `cleanrs` |
+| 更好的起點 | 具名流程：AND 最少用 `kick3`，AND 和深度一起降用 `qualrs`，深度最低用 `depthrs`，便宜地多省一點用 `cleanrs`；已最佳化的圖在同一深度內再省 AND 用 `polish` |
 
 已經最佳化過的圖，再跑一次單一指令通常只再省很少的 AND；深度有餘裕時（先用 `rewrite -d` 降下來，或放寬 `--max-depth`），面積指令才有更多空間。
 

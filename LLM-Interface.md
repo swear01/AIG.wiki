@@ -113,7 +113,8 @@ exceeds it.
   kick3 (resyn2rs -F 3, then three rounds of depth kick + refactor -z/resub -z/fraig + recovery; fewest ANDs, up to tens of times the cost of resyn2rs),
   qualrs (resyn2rs; fraig; rewrite -d --relax 1; resyn2rs; resyn2rs: fewer ANDs and levels),
   depthrs (resyn2rs; rewrite -d --rounds 0; resyn2rs: lowest depth, usually more ANDs),
-  cleanrs (resyn2rs; refactor; rewrite -z; balance: a few ANDs fewer at almost no cost).
+  cleanrs (resyn2rs; refactor; rewrite -z; balance: a few ANDs fewer at almost no cost),
+  polish (resyn2rs -F 2; resub -K 12 -N 2 -F 4; rewrite -z; refactor -z -N 12; resub -K 10 -N 2 -F 2 -z: area polish of an already optimized graph within its depth; repeat while ANDs fall).
 Passes take about 1-500 ms. Lowering depth below the limit early can open room for area moves
 later, because each pass may use slack up to --max-depth.
 Objective: fewest ANDs with depth <= T; ties go to lower depth. States deeper than T do not count.
