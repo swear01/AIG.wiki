@@ -29,7 +29,7 @@
 | 名稱 | 用途 | 等於 |
 | --- | --- | --- |
 | `b` | `balance` 的簡寫 | `balance`，選項相同 |
-| `resyn2rs [-F F] [--max-depth D]` | 一條指令跑完 ABC 的 resyn2rs：在 resyn2 中穿插大量 `resub`，AND 較少，但時間長好幾倍，也會用掉更多深度餘裕 | `b`；`resub -K 6`；`rewrite`；`resub -K 6 -N 2`；`refactor`；`resub -K 8`；`b`；`resub -K 8 -N 2`；`rewrite`；`resub -K 10`；`rewrite -z`；`resub -K 10 -N 2`；`b`；`resub -K 12`；`refactor -z`；`resub -K 12 -N 2`；`rewrite -z`；`b`。`--max-depth` 用於每一步，`-F` 用於每個 `resub`。任何一步失敗就停下，已完成的步驟保留。 |
+| `resyn2rs [-F F] [--max-depth D]` | 一條指令跑完 ABC 的 resyn2rs：在 resyn2 中穿插大量 `resub`，AND 較少，但時間長好幾倍 | `b`；`resub -K 6`；`rewrite`；`resub -K 6 -N 2`；`refactor`；`resub -K 8`；`b`；`resub -K 8 -N 2`；`rewrite`；`resub -K 10`；`rewrite -z`；`resub -K 10 -N 2`；`b`；`resub -K 12`；`refactor -z`；`resub -K 12 -N 2`；`rewrite -z`；`b`。`--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（同 ABC），`b` 降下的層數不會被後面的步驟用掉。`-F` 用於每個 `resub`。任何一步失敗就停下，已完成的步驟保留。 |
 | resyn2（腳本，不是指令） | ABC 的標準流程，也是這個專案比較品質和速度的基準 | `balance`；`rewrite`；`refactor`；`balance`；`rewrite`；`rewrite -z`；`balance`；`refactor -z`；`rewrite -z`；`balance`。比較時每一步都帶同一個 `--max-depth D`，D 通常取原始輸入的深度。 |
 
 ## 怎麼挑指令

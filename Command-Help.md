@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `af6a1dd`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `0f62272`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -284,7 +284,8 @@ resyn2rs [OPTIONS]
 
 OPTIONS:
   -h,     --help              Print this help message and exit
-          --max-depth UINT    Global logic depth limit for every pass
+          --max-depth UINT    Global logic depth limit for every pass (default: the depth each
+                              pass starts from)
   -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares in every resub (0 to
                               9, default 0)
 ```
