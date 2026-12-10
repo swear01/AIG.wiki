@@ -39,7 +39,7 @@
 | `polish [--max-depth D]` | 具名流程，給已經最佳化、深度已定的圖在同一深度內再省 AND；重複執行到 AND 不再減少 | `resyn2rs -F 2`；`resub -K 12 -N 2 -F 4`；`rewrite -z`；`refactor -z -N 12`；`resub -K 10 -N 2 -F 2 -z` |
 | resyn2（腳本，不是指令） | ABC 的標準流程，也是這個專案比較品質和速度的基準 | `balance`；`rewrite`；`refactor`；`balance`；`rewrite`；`rewrite -z`；`balance`；`refactor -z`；`rewrite -z`；`balance`。比較時每一步都帶同一個 `--max-depth D`，D 通常取原始輸入的深度。 |
 
-具名流程（`kick3`、`qualrs`、`depthrs`、`cleanrs`、`polish`）的 `--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（`resyn2rs` 步驟照它自己的規則逐步保層），`polish` 則以整條流程開始時的深度為每一步的上限，所以流程不會增加深度。任何一步失敗就停下，已完成的步驟保留。`-h` 列出展開後的步驟。
+具名流程（`kick3`、`qualrs`、`depthrs`、`cleanrs`、`polish`）的 `--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（`resyn2rs` 步驟照它自己的規則逐步保層），`polish` 則以整條流程開始時的深度為每一步的上限，所以流程不會增加深度。任何一步失敗就停下，已完成的步驟保留，並在錯誤標記前各印一行 `committed <指令>`（失敗的步驟是 `resyn2rs` 時，接著列出它自己完成的 pass）。`-h` 列出展開後的步驟。
 
 ## 怎麼挑指令
 
