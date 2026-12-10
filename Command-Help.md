@@ -2,7 +2,9 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `9ad991e`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `52561ca`。各指令的白話說明見 [指令總覽](Command-Reference)。
+
+每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
 ## aig
 
@@ -21,8 +23,6 @@ OPTIONS:
           --backend TEXT:{cpu,gpu} 
                               Optimization backend (cpu or gpu)
 ```
-
-以下每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
 ## read
 
