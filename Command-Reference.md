@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | `b` | `balance` 的簡寫 | `balance`，選項相同 |
 | `resyn2rs [-F F] [--max-depth D]` | 一條指令跑完 ABC 的 resyn2rs：在 resyn2 中穿插大量 `resub`，AND 較少，但時間長好幾倍 | `b`；`resub -K 6`；`rewrite`；`resub -K 6 -N 2`；`refactor`；`resub -K 8`；`b`；`resub -K 8 -N 2`；`rewrite`；`resub -K 10`；`rewrite -z`；`resub -K 10 -N 2`；`b`；`resub -K 12`；`refactor -z`；`resub -K 12 -N 2`；`rewrite -z`；`b`。`--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（同 ABC），`b` 降下的層數不會被後面的步驟用掉。`-F` 用於每個 `resub`。任何一步失敗就停下，已完成的步驟保留。 |
-| `kick3 [--max-depth D]` | 具名流程，AND 最少：在 `resyn2rs -F 3` 之後做三輪「擾動再回收」，時間是 `resyn2rs` 的數倍到數十倍 | `resyn2rs -F 3`，接著兩輪 `rewrite -d --relax 4`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`；`rewrite -z`；`refactor -z`；`rewrite -z`；`resyn2rs -F 3`，最後一輪 `rewrite -d --relax 2`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`。完整步驟用 `kick3 -h` 查。 |
+| `kick3 [--max-depth D]` | 具名流程，AND 最少：在 `resyn2rs -F 3` 之後做三輪「擾動再回收」，時間比 `resyn2rs` 長很多 | `resyn2rs -F 3`，接著兩輪 `rewrite -d --relax 4`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`；`rewrite -z`；`refactor -z`；`rewrite -z`；`resyn2rs -F 3`，最後一輪 `rewrite -d --relax 2`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`。完整步驟用 `kick3 -h` 查。 |
 | `qualrs [--max-depth D]` | 具名流程，AND 和深度都比 `resyn2rs` 少 | `resyn2rs`；`fraig`；`rewrite -d --relax 1`；`resyn2rs`；`resyn2rs` |
 | `depthrs [--max-depth D]` | 具名流程，深度最低，通常多花一些 AND | `resyn2rs`；`rewrite -d --rounds 0`；`resyn2rs` |
 | `cleanrs [--max-depth D]` | 具名流程，幾乎不加時間地比 `resyn2rs` 再省一些 AND | `resyn2rs`；`refactor`；`rewrite -z`；`balance` |
