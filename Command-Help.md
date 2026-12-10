@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `0f62272`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `0652e5c`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -195,9 +195,9 @@ OPTIONS:
           --rounds UINT       Rounds in this command (default 0 = until a round proves no
                               merge)
   -C UINT:UINT in [0 - 1073741824] 
-                              Conflict limit of one CPU SAT call for the pairs the device
-                              leaves open
-                              (default 100000; 0 = no SAT stage)
+                              Conflict limit of the CPU SAT stage for the pairs the device
+                              leaves open;
+                              calls start at a tenth of it (default 100000; 0 = no SAT stage)
           --max-depth UINT    Global logic depth limit
   -v                          Print the counts and times of every round when the command ends
 ```
