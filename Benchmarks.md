@@ -1,10 +1,12 @@
-# 效能與結果
+# 效能量測與結果
 
-除非另外註明，本頁數字都在 2026-12-10 用 `main` `f16e69a` 量測。環境是 RTX 4090、CUDA 13.5、Release 建置、`--backend gpu`。
+> **本頁結果的版本：** `aig` 的 AND、深度、時間是 `main` `f16e69a` 在 2026-12-10 量的；ABC、CULS-fast 的時間和各工具的顯存峰值是 2026-12-07 量的。環境：NVIDIA RTX 4090、CUDA 13.5、Release 建置。
+
+這一頁說明用哪些圖量、怎麼量、怎麼確認結果等價，以及目前和 ABC、CULS-fast 對照的結果。
 
 ## 圖集
 
-公開的大型組合 AIG，都已經過 ABC `strash`。循序電路已切開 latch，Q／D 成為組合 PI／PO。D 是每個 pass 的 `--max-depth`，取原始輸入的深度。
+公開的大型組合 AIG。循序電路已切開 latch（Q／D 成為 PI／PO），全部先經 ABC `strash`。D 是原始輸入的深度，量測時每個 pass 都用它當 `--max-depth`。
 
 | 圖 | 來源 | AND | 深度 = D | PI／PO |
 | --- | --- | ---: | ---: | ---: |
@@ -19,129 +21,19 @@
 | b19 | ITC99 | 163,520 | 138 | 6,666／6,672 |
 | ethernet | IWLS 2005 | 69,684 | 32 | 10,642／10,659 |
 
-完整圖集另有 leon3、leon2、leon3mp、6s281b35、6s322rb646、ridecore、vga_lcd、b18、des_perf、b17 等圖。以上十張是每次量測都跑的代表組，涵蓋寬圖（MtM）、極深窄圖（oski、6s163）和中小型設計。
+這組涵蓋又寬又淺的大圖（MtM）、極深極窄的圖（oski、6s163）和中小型設計。小圖不適合判斷速度：幾千個 AND 的圖上，每一方的時間都被固定開銷和雜訊主導。
 
-## resyn2：與 ABC 對照
+## 怎麼量
 
-流程是 [resyn2 的 10 步](Command-resyn2rs#resyn2腳本)，每步都帶 `--max-depth D`。
+- **流程。** 用 resyn2 腳本（見 [指令總覽：別名](Command-Reference#別名)），每一步都明確帶同一個 `--max-depth D`。
+- **時間。** 在每條指令後面接 `stats`，把各步的 `last_ms` 加起來。`last_ms` 是引擎從讀到指令到完成的牆鐘時間，不含程序啟動。
+- **暖跑。** 同一個程序裡 `read` 兩次、跑兩遍流程，取第二遍。第一遍含 CUDA 初始化和第一次配置，另記為冷跑。
+- **重複。** 每張圖至少 3 次，AND、深度、時間都取中位數。GPU 的結果不完全可重現，大圖的 AND 差異通常很小，深度可能差一兩層。
+- **比較兩個版本。** 逐圖交錯跑兩個版本，不要先跑完一個再跑另一個，避免機器狀態的差異。
+- **同時報 AND、深度、時間和顯存峰值。** 只報其中一項，看不出取捨。
+- **共用 GPU 時排隊。** 用 `flock` 排隊，再加 `timeout`，避免卡住的程序一直佔著 GPU。
 
-- **時間：** 暖跑時間，指同一程序第二次 `read` 之後整條鏈的引擎時間（各步 `last_ms` 的和），3 次取中位數。
-- **AND、深度：** 3 次的中位數。GPU 結果不完全可重現，範圍見下方說明。
-- **ABC 基準：** 同一台機器上，單執行緒 ABC 跑 `strash` 之後的 `resyn2`，取 ABC `time` 的時間（2026-12-07 量測）。
-
-| 圖 | `aig` AND | ABC AND | ΔAND | `aig` 深度 | ABC 深度 | `aig` 暖跑 | ABC | 加速 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 6s299b685-comb | 3,736,465 | 3,770,755 | **−0.91%** | 43 | 41 | 0.420 s | 162.5 s | 387× |
-| 6s163-comb | 692,797 | 710,210 | **−2.45%** | **486** | 613 | 0.304 s | 104.1 s | 343× |
-| leon3_opt | 953,600 | 957,328 | **−0.39%** | 51 | 51 | 0.192 s | 28.8 s | 150× |
-| oski15a08b00s-comb | 777,264 | 781,089 | **−0.49%** | **554** | 1,213 | 0.531 s | 29.1 s | 55× |
-| netcard | 536,913 | 537,061 | −0.03% | 30 | 31 | 0.111 s | 16.5 s | 149× |
-| b19 | 125,573 | 124,404 | +0.94% | 121 | 118 | 0.075 s | 4.1 s | 55× |
-| ethernet | 43,539 | 43,549 | −0.02% | 26 | 26 | 0.026 s | 1.7 s | 64× |
-
-三張 MtM 大圖上，ABC `resyn2` 40 分鐘內都沒跑完，因此改和 CULS-fast（同一台機器上的 GPU 工具）對照：
-
-| 圖 | `aig` AND | CULS-fast AND | ΔAND | `aig` 深度 | CULS-fast 深度 | `aig` 暖跑 | CULS-fast 暖跑\* |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| twentythree | 16,920,705 | 17,037,349 | −0.68% | 69 | 68 | 2.07 s | 6.03 s |
-| twenty | 15,084,837 | 15,192,914 | −0.71% | 65 | 65 | 1.89 s | 5.40 s |
-| sixteen | 11,772,377 | 11,856,560 | −0.71% | 66 | 69 | 1.51 s | 4.40 s |
-
-\* CULS-fast 的時間是 2026-12-07 的量測（`abcs resyn2`，暖跑差分估計），不是同一輪交錯量的。
-
-### 怎麼解讀
-
-- **AND：** 10 張圖中 9 張不多於 ABC 或 CULS-fast。b19 多 0.94%，深度也多 3 層，是目前品質上主要的落後。
-- **深度：** 深窄圖遠比 ABC 淺（oski 554 對 1,213，6s163 486 對 613）。6s299 和 b19 比 ABC 深 2–3 層。
-- **速度：** 所有圖都超過 10 倍 ABC 的目標，在 55–387 倍之間。所有圖也都比 CULS-fast 快。
-- **可重現性：** GPU pass 不保證可重現。3 次之間，大圖的 AND 差異在 0.01% 以內，深度差 0–2 層；oski 的深度在 550–558 之間。
-- **冷跑：** 第一次 `read` 之後的同一條鏈比暖跑多 0.1–0.3 s，主要是 CUDA 初始化和第一次配置。
-
-### twenty 的每步時間與效果
-
-暖跑，3 次中位數。
-
-| 步 | 指令 | ms | AND | 深度 |
-| --- | --- | ---: | ---: | ---: |
-| 0 | `read` | | 20,732,893 | 162 |
-| 1 | `balance` | 156.2 | 15,541,263 | 94 |
-| 2 | `rewrite` | 305.5 | 15,360,436 | 90 |
-| 3 | `refactor` | 191.8 | 15,339,788 | 88 |
-| 4 | `balance` | 45.3 | 15,296,512 | 88 |
-| 5 | `rewrite` | 254.3 | 15,271,216 | 88 |
-| 6 | `rewrite -z` | 286.8 | 15,246,627 | 75 |
-| 7 | `balance` | 48.2 | 15,179,760 | 68 |
-| 8 | `refactor -z` | 251.5 | 15,171,640 | 68 |
-| 9 | `rewrite -z` | 301.4 | 15,104,668 | 69 |
-| 10 | `balance` | 50.9 | 15,084,837 | 65 |
-
-### 顯存
-
-2026-12-07 用 NVML 量測的 resyn2 峰值（扣掉啟動前的基線）：
-
-| 圖 | 峰值 |
-| --- | --- |
-| twentythree | 約 6.3 GiB |
-| twenty | 約 5.3 GiB |
-| sixteen | 約 4.5 GiB |
-| 6s299b685-comb | 5.3–6.5 GiB（有雙峰） |
-| 其他圖 | 1.4–2.9 GiB |
-
-CULS-fast 在同樣的圖上是 11.7–17.6 GiB。降低顯存是進行中的工作，這些數字之後可能更新。
-
-## 單一指令的效果
-
-在 resyn2 的結果上再跑一次各指令的效果和時間，逐圖數字見各指令頁：
-
-- [balance](Command-balance)
-- [rewrite](Command-rewrite)
-- [refactor](Command-refactor)
-- [resub](Command-resub)
-- [fraig](Command-fraig)
-- [resyn2rs](Command-resyn2rs)
-
-摘要見 [指令參考](Command-Reference#典型效果與成本)。
-
-## LLM 流程探索
-
-外部 harness 讓 LLM（Sonnet）透過 MCP 工具操作同一個 `aig` session。條件：引擎時間預算 15 s、30 回合、150 條指令。每張圖跑 3 次，結果都通過 `&cec`。這是 2026-12-10、[#118](https://github.com/swear01/AIG/pull/118) 的量測。
-
-| 圖 | resyn2 | LLM 探索（3 次平均） | 最好的一次 |
-| --- | --- | --- | --- |
-| 6s163-comb | 約 692.8k AND／487 | 572,289（−17%） | 558,413／458 |
-| b19 | 約 125.6k／120 | 115,115（−8.3%） | 114,844／110 |
-| ethernet | 約 43.5k／26 | 42,589（−2.1%） | 42,577／26 |
-| leon3_opt | 約 953.6k／50 | 947,771（−0.6%） | 947,144／50 |
-
-目標是深度不超過 resyn2 的深度 T、AND 最少。每次的 T 會變，因為 resyn2 本身不完全可重現。用同樣的總預算比較時，一個長 session 在 6s163 和 b19 上勝過取 3 個短 session 的最佳，在 leon3_opt 和 ethernet 上持平。
-
-## 驗證等價
-
-只認 ABC 的等價檢查。必須有一整行以 `Networks are equivalent` 開頭；ABC 的結束碼不能當判斷依據。
-
-```sh
-# 大圖：&cec，依位置配對 PI／PO
-abc -q "&r original.aig; &cec optimized.aig"
-# 小圖或測試：cec -n
-abc -q "cec -n original.aig optimized.aig"
-```
-
-`main` `f16e69a` 的 resyn2 加一輪 `fraig` 輸出，`&cec` 結果：
-
-| 圖 | 輸出 AND／深度 | `&cec` | 時間 |
-| --- | --- | --- | --- |
-| b19 | 124,327／122 | Networks are equivalent | 41 s |
-| ethernet | 43,445／26 | Networks are equivalent | 0.8 s |
-| netcard | 536,807／29 | Networks are equivalent | 18 s |
-| 6s163-comb | 678,414／480 | Networks are equivalent | 87 s |
-| leon3_opt | 953,137／51 | Networks are equivalent | 92 s |
-| oski15a08b00s-comb | 776,921／542 | Networks are equivalent | 560 s |
-
-`&cec` 在 15M AND 的圖上約要 34 分鐘；`cec -n` 在 0.5M AND 以上可能幾十分鐘都跑不完。
-
-## 重現
-
-量測腳本的骨架：每張圖開一個 `aig --backend gpu` 程序，跑兩次 `read` 加 resyn2，每步後面接 `stats`，把第二次各步的 `last_ms` 加總。
+最小的量測腳本：
 
 ```sh
 D=162; G=twenty.aig
@@ -152,7 +44,65 @@ D=162; G=twenty.aig
       echo "$s --max-depth $D"; echo stats
     done
   done
-} | flock /tmp/gpu.lock timeout 600 aig --backend gpu | grep '^ands=' | tail -10
+} | flock /tmp/gpu.lock timeout 600 aig | grep '^ands=' | tail -10
 ```
 
-共用 GPU 時用 `flock` 排隊，並用 `timeout` 避免卡住的程序一直佔著鎖。比較兩個版本時逐圖交錯跑，每版至少 3 次，取中位數。
+最後 10 行是第二遍各步之後的 `stats`；最後一行是結果，`last_ms` 的總和是暖跑時間。
+
+## 驗證等價
+
+`aig` 的每個替換在構造上就是等價的，`fraig` 的每筆合併也都經過證明。要另外確認時，可以用外部的 [ABC](https://github.com/berkeley-abc/abc)（不是 `aig` 的依賴）：
+
+```sh
+# 大圖：&cec，依位置配對 PI／PO
+abc -q "&r original.aig; &cec optimized.aig"
+# 小圖：cec -n
+abc -q "cec -n original.aig optimized.aig"
+```
+
+- `aig` 輸出的 AIGER 不含 symbol，所以要依位置配對 PI／PO。
+- **只有某一整行以 `Networks are equivalent` 開頭才算通過。** ABC 在讀檔失敗、不等價時，結束碼都是 0，不能當判斷依據。
+- `&cec` 比 `cec -n` 快很多。百萬 AND 級的圖用 `&cec` 通常要幾秒到幾分鐘，千萬 AND 級的圖可能要半小時以上；`cec -n` 在大圖上可能幾十分鐘都跑不完。
+
+## 目前結果
+
+### resyn2：和 ABC 對照
+
+ABC 是單執行緒，跑 `strash` 之後的 `resyn2`，時間取 ABC 的 `time`。
+
+| 圖 | `aig` AND | ABC AND | ΔAND | `aig` 深度 | ABC 深度 | `aig` 暖跑 | ABC | 加速 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 6s299b685-comb | 3,736,465 | 3,770,755 | −0.91% | 43 | 41 | 0.420 s | 162.5 s | 387× |
+| 6s163-comb | 692,797 | 710,210 | −2.45% | 486 | 613 | 0.304 s | 104.1 s | 343× |
+| leon3_opt | 953,600 | 957,328 | −0.39% | 51 | 51 | 0.192 s | 28.8 s | 150× |
+| oski15a08b00s-comb | 777,264 | 781,089 | −0.49% | 554 | 1,213 | 0.531 s | 29.1 s | 55× |
+| netcard | 536,913 | 537,061 | −0.03% | 30 | 31 | 0.111 s | 16.5 s | 149× |
+| b19 | 125,573 | 124,404 | +0.94% | 121 | 118 | 0.075 s | 4.1 s | 55× |
+| ethernet | 43,539 | 43,549 | −0.02% | 26 | 26 | 0.026 s | 1.7 s | 64× |
+
+### resyn2：和 CULS-fast 對照
+
+三張 MtM 大圖上，ABC 的 `resyn2` 40 分鐘內沒有跑完，所以和 CULS-fast（另一個 GPU 工具，`abcs resyn2`）對照。CULS-fast 的時間是暖跑的差分估計。
+
+| 圖 | `aig` AND | CULS-fast AND | ΔAND | `aig` 深度 | CULS-fast 深度 | `aig` 暖跑 | CULS-fast 暖跑 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| twentythree | 16,920,705 | 17,037,349 | −0.68% | 69 | 68 | 2.07 s | 6.03 s |
+| twenty | 15,084,837 | 15,192,914 | −0.71% | 65 | 65 | 1.89 s | 5.40 s |
+| sixteen | 11,772,377 | 11,856,560 | −0.71% | 66 | 69 | 1.51 s | 4.40 s |
+
+### 顯存峰值
+
+跑 resyn2 時用 NVML 量的峰值，扣掉啟動前的基線。
+
+| 圖 | `aig` | CULS-fast |
+| --- | --- | --- |
+| twentythree、twenty、sixteen | 4.5–6.3 GiB | 11.7–17.6 GiB |
+| 6s299b685-comb | 5.3–6.5 GiB | — |
+| 其他圖 | 1.4–2.9 GiB | — |
+
+### 摘要
+
+- **AND：** 10 張圖中 9 張不多於 ABC 或 CULS-fast；b19 多約 1%。
+- **深度：** 深窄圖遠比 ABC 淺；少數圖比 ABC 深兩三層。
+- **速度：** 每張圖都比單執行緒 ABC 快 50 倍以上，也都比 CULS-fast 快。
+- **顯存：** 約為 CULS-fast 的一半以下。

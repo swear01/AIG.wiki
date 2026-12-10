@@ -1,47 +1,34 @@
 # 建置與安裝
 
-只支援 Linux。所有 C++ 與 CUDA host code 用 GCC 16.2 編譯，CUDA kernel 用 `nvcc`。
+`aig` 只有一種建置：CUDA 建置，在 Linux 上執行。
 
-## 需求
+## 需要什麼
 
-| 項目 | 版本 | 說明 |
-| --- | --- | --- |
-| GCC | 16.2 | CMake 會在 `PATH` 找 `g++-16`。其他編譯器要加 `-DAIG_ALLOW_OTHER_COMPILER=ON`，不保證可用。 |
-| CMake | ≥ 3.28 | 建議搭配 Ninja。 |
-| CUDA Toolkit | 13.5 | 只有 GPU 建置需要。CUDA 13.4 起才支援 GCC 16 當 host compiler。`nvcc` 不在 `PATH` 時設 `CUDACXX`。 |
-| GPU | 預設 `sm_89`（RTX 4090） | 其他架構用 `-DCMAKE_CUDA_ARCHITECTURES=<arch>`。 |
-| ABC | `abc` 執行檔 | 只有 CEC 測試需要。不在 `PATH` 時用 `-DABC_EXECUTABLE=<path>` 指定。 |
+- 一張 NVIDIA GPU 和 CUDA Toolkit。
+- 支援 C++23 的編譯器。建置預設尋找 GCC 16，因為程式用到的 C++23 功能在它上面測過；CUDA Toolkit 要能用這個編譯器當 host compiler（GCC 16 需要 CUDA 13.4 以後的版本）。
+- CMake 和 Ninja。
 
-CLI11 v2.7.2 和 CaDiCaL rel-3.1.0（只編 `fraig` 用的 citten）由 CMake FetchContent 依固定雜湊下載。引擎和 `aig` 執行檔沒有 Python 依賴；`tools/explore` 的 Python 測試只在找到 Python 3 時註冊。
+其他依賴（命令列解析用的 CLI11、`fraig` 的 SAT 求解用的 CaDiCaL）在設定時由 CMake 自動下載，版本固定。
 
-## CPU 建置
+## 建置
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+ninja -C build
 ```
 
-CPU 建置只有 `--backend cpu`，沒有 `fraig` 和 `rewrite -d`。
+結果是 `build/aig`。
 
-## CUDA 建置
+常用的 CMake 選項：
 
-```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAIG_ENABLE_CUDA=ON
-cmake --build build
-```
+| 選項 | 用途 |
+| --- | --- |
+| `CMAKE_CUDA_ARCHITECTURES` | GPU 架構，例如 `89`（RTX 40 系列）。依你的顯示卡設定。 |
+| `CMAKE_CXX_COMPILER` | 指定編譯器。 |
+| `AIG_ALLOW_OTHER_COMPILER` | 允許 GCC 16 以外的編譯器，不保證可用。 |
+| `AIG_WERROR` | 把警告當錯誤。 |
 
-建置結果是 `build/aig`。同一個執行檔可用 `--backend cpu` 或 `--backend gpu`，預設是 `cpu`。
-
-## CMake 選項
-
-| 選項 | 預設 | 用途 |
-| --- | --- | --- |
-| `AIG_ENABLE_CUDA` | `OFF` | 建置 GPU 後端、GPU 測試，以及 `fraig` 的 SAT 階段。 |
-| `CMAKE_CUDA_ARCHITECTURES` | `89` | CUDA 目標架構。 |
-| `ABC_EXECUTABLE` | 在 `PATH` 找 `abc` | ABC 執行檔路徑。CEC 測試找不到 ABC 時算失敗，不算略過。 |
-| `AIG_ENABLE_CEC_TESTS` | `ON` | 只給沒有 ABC 的 CI 關閉。 |
-| `AIG_WERROR` | `OFF` | 把警告當錯誤。CI 開啟。 |
-| `AIG_ALLOW_OTHER_COMPILER` | `OFF` | 允許 GCC 16.2 以外的編譯器。 |
+`nvcc` 不在 `PATH` 時，設定 `CUDACXX` 指向它。
 
 ## 測試
 
@@ -49,10 +36,10 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-每個測試是一支小型 C++ 執行檔，失敗時回傳非零值，不使用測試框架。CUDA 建置另外包含 `test_gpu_*`。CEC 測試用 ABC 驗證輸出等價，規則見 [開發](Development#驗證規則)。
+每個測試是一支小型 C++ 執行檔，失敗時回傳非零值，不使用測試框架。測試涵蓋 AIGER 讀寫、規範化、cut、選擇、提交、各 pass、逐行協定、檢查點，以及 `tools/explore` 的 driver 和 MCP server。
 
-GitHub Actions 的 CI 只跑 CPU 建置，在 conda-forge 的 GCC 16.2 上以 `-DAIG_WERROR=ON -DAIG_ENABLE_CEC_TESTS=OFF` 執行。GPU 測試和 CEC 測試要在有 GPU 和 ABC 的機器上自己跑。
+有些測試用外部的 [ABC](https://github.com/berkeley-abc/abc) 檢查輸出和輸入是否等價。ABC 不是 `aig` 的依賴：找不到 `abc` 時這些測試自動略過。要跑它們，把 `abc` 放進 `PATH`，或用 `-DABC_EXECUTABLE=<路徑>` 指定。
 
 ## 互動使用
 
-`aig` 不內建行編輯。需要歷史紀錄時用 `rlwrap aig --backend gpu`。
+`aig` 不內建行編輯。需要歷史紀錄時用 `rlwrap aig`。用法見 [使用方式](Usage)。

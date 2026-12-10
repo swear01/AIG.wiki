@@ -29,7 +29,7 @@ repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。�
 | 引擎 | `aig` 互動模式 | 逐行協定、單輪指令、`stats`、檢查點 |
 | driver | `tools/explore/aigdriver.py` | 包一個 `aig` 程序：送指令、解析回應、逾時即終止、每條指令各拿一次 GPU 鎖、JSONL trace、記錄流程、`replay()` 重播成 `aig -f` 腳本 |
 | MCP server | `tools/explore/mcp_server.py` | 不依賴 SDK 的 MCP stdio server，把 driver 包成工具，維護最佳狀態與預算 |
-| 外部 harness | repo 外 | 啟動 LLM（例如 `claude -p`）、送提示、預算用完前請它繼續、最後驗證結果 |
+| 外部 runner | 工具之外 | 啟動 LLM、送提示、預算用完前請它繼續、最後驗證結果 |
 
 ## 協定重點
 
@@ -69,7 +69,7 @@ server 另外寫出幾個檔案：
 - `best.json`：最佳流程。
 - `progress.json`：預算用量。
 
-外部 harness 可以透過設定中的 unix socket，要求 server 在 LLM 結束前把最佳狀態寫成 AIGER。
+外部 runner 可以透過設定中的 unix socket，要求 server 在 LLM 結束前把最佳狀態寫成 AIGER。
 
 ## 檢查點流程
 
@@ -79,7 +79,7 @@ server 另外寫出幾個檔案：
 4. 不好就 `restore`，好的狀態留下來。
 5. 不用的檢查點 `discard`，釋放顯存。
 
-GPU 檢查點是差異紀錄。`resub`、`refactor`、`fraig` 之後的紀錄通常只有完整複本的幾 %，`balance`、`rewrite -z` 之後則接近完整複本。`checkpoints` 會列出各自佔多少。
+檢查點只存差異。`resub`、`refactor`、`fraig` 之後的紀錄很小，`balance`、`rewrite -z` 之後則接近完整複本。`checkpoints` 會列出各自佔多少。
 
 ## 目標
 
@@ -127,10 +127,10 @@ Use checkpoint/restore to branch: try an idea, compare, go back. Batch several c
 
 - 不呼叫 LLM，不決定流程。流程由外部的人、腳本或 LLM 決定。
 - 不保證 GPU pass 可重現。同一流程重播，可能差幾個 AND 或一兩層深度，甚至超過偏緊的 `--max-depth` 而失敗。所以要保存探索時的**實際狀態**（例如 `best` 檢查點寫出的 AIGER），不能只存流程再重播。
-- 不自己驗證等價。正確性由構造保證；交付前仍應用 ABC `&cec` 驗證，見 [效能與結果](Benchmarks#驗證等價)。
-- 不管預算。時間、指令數、費用上限由 harness 負責；引擎只回報 `last_ms`。
+- 不自己驗證等價。正確性由構造保證；交付前仍應用 ABC `&cec` 驗證，見 [效能量測與結果](Benchmarks#驗證等價)。
+- 不管預算。時間、指令數、費用上限由 runner 負責；引擎只回報 `last_ms`。
 - 不處理循序電路或其他表示（LUT、BDD）。
 
-## 外部 harness
+## 外部 runner
 
-實驗用的 harness 會跑 resyn2 基準，啟動無頭 LLM，只給它上述 MCP 工具，不帶其他設定。它在預算用完前會請 LLM 繼續，最後取「保存的最佳狀態」和「流程重播」中較好的一個，用 `&cec` 驗證。這個 harness 已移出 repo，可以接不同的模型供應商；它和 repo 的介面（MCP 設定欄位、`progress.json`、控制 socket、建議提示）寫在 `tools/explore/LLM_GUIDE.md` 和 `tools/explore/README.md`。到目前為止的結果見 [效能與結果](Benchmarks#llm-流程探索)。
+外部的 runner 會跑 resyn2 基準，啟動無頭 LLM，只給它上述 MCP 工具，不帶其他設定。它在預算用完前會請 LLM 繼續，最後取「保存的最佳狀態」和「流程重播」中較好的一個，用 `&cec` 驗證。runner 不在 repo 裡，可以接不同的模型供應商；它和 repo 的介面（MCP 設定欄位、`progress.json`、控制 socket、建議提示）寫在 `tools/explore/LLM_GUIDE.md` 和 `tools/explore/README.md`。到目前為止的結果見 [效能與結果](Benchmarks#llm-流程探索)。

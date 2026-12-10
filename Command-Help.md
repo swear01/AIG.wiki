@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `484e216`。各指令的白話說明見 [指令參考](Command-Reference)。
+產生時的原始碼 commit 為 `8fed26d`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 ## aig
 
@@ -22,7 +22,9 @@ OPTIONS:
                               Optimization backend (cpu or gpu)
 ```
 
-## read
+## 指令
+
+### read
 
 ```text
 Read a combinational AIGER file
@@ -38,7 +40,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## rewrite
+### rewrite
 
 ```text
 One round of single-output rewriting
@@ -65,7 +67,7 @@ OPTIONS:
                               command ends
 ```
 
-## rewrite_pair
+### rewrite_pair
 
 ```text
 One round of two-output joint rewriting
@@ -81,9 +83,7 @@ OPTIONS:
                               Total candidate budget
 ```
 
-## balance
-
-別名：`b`
+### balance
 
 ```text
 Rebalance AND trees
@@ -98,7 +98,7 @@ OPTIONS:
   -l                          Allow sharing across levels within the global depth limit
 ```
 
-## refactor
+### refactor
 
 ```text
 Factor single-output cuts
@@ -115,7 +115,7 @@ OPTIONS:
   -l                          Allow depth growth within the global limit
 ```
 
-## run
+### run
 
 ```text
 Execute queued rewrites
@@ -128,7 +128,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## stats
+### stats
 
 ```text
 Report AND count and depth
@@ -141,7 +141,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## write
+### write
 
 ```text
 Write the current AIG as binary AIGER
@@ -157,7 +157,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## resub
+### resub
 
 ```text
 One round of Boolean resubstitution
@@ -177,23 +177,7 @@ OPTIONS:
                               none)
 ```
 
-## resyn2rs
-
-```text
-Run the balance, rewrite, refactor and resubstitution sequence
-
-
-resyn2rs [OPTIONS]
-
-
-OPTIONS:
-  -h,     --help              Print this help message and exit
-          --max-depth UINT    Global logic depth limit for every pass
-  -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares in every resub (0 to
-                              9, default 0)
-```
-
-## fraig
+### fraig
 
 ```text
 Merge functionally equivalent nodes, each merge proven
@@ -218,7 +202,7 @@ OPTIONS:
   -v                          Print the counts and times of every round when the command ends
 ```
 
-## checkpoint
+### checkpoint
 
 ```text
 Remember the current graph under a name
@@ -234,7 +218,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## restore
+### restore
 
 ```text
 Make a checkpoint the current graph
@@ -250,7 +234,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## discard
+### discard
 
 ```text
 Forget a checkpoint
@@ -266,7 +250,7 @@ OPTIONS:
   -h,     --help              Print this help message and exit
 ```
 
-## checkpoints
+### checkpoints
 
 ```text
 List checkpoints and their memory
@@ -277,4 +261,30 @@ checkpoints [OPTIONS]
 
 OPTIONS:
   -h,     --help              Print this help message and exit
+```
+
+## 別名
+
+別名只代表另一個指令，或一串固定的指令。
+
+| 別名 | 等於 |
+| --- | --- |
+| `b` | `balance` |
+
+### resyn2rs
+
+依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+
+```text
+Run the balance, rewrite, refactor and resubstitution sequence
+
+
+resyn2rs [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit for every pass
+  -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares in every resub (0 to
+                              9, default 0)
 ```
