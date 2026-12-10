@@ -28,7 +28,7 @@ fraig [-K 2..16] [-N 1..1024] [-W 1..4096] [-C N] [--rounds N] [-v] [--max-depth
 
 ## 在哪裡跑
 
-整個 pass 在 GPU 上執行，只有 SAT 階段在 CPU 執行緒上跑，用全部 CPU（或 `aig -t N` 指定的數量）平行求解。
+整個 pass 在 GPU 上執行，只有 SAT 階段在 CPU 執行緒上跑，用程序可用的全部 CPU（依 CPU affinity；或 `aig -t N` 指定的數量，不超過可用數目）平行求解。
 
 ## 怎麼做
 
