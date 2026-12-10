@@ -227,7 +227,8 @@ checkpoint [OPTIONS] name
 
 
 POSITIONALS:
-  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.'
+  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.', not starting
+                              with '-'
 
 OPTIONS:
   -h,     --help              Print this help message and exit
@@ -243,7 +244,8 @@ restore [OPTIONS] name
 
 
 POSITIONALS:
-  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.'
+  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.', not starting
+                              with '-'
 
 OPTIONS:
   -h,     --help              Print this help message and exit
@@ -259,7 +261,8 @@ discard [OPTIONS] name
 
 
 POSITIONALS:
-  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.'
+  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.', not starting
+                              with '-'
 
 OPTIONS:
   -h,     --help              Print this help message and exit
