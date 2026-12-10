@@ -61,7 +61,13 @@ repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。�
 - `best` 是目前最佳狀態，由 server 自動更新。LLM 可以還原它，但不能覆寫或刪除。
 - `_current` 是內部暫存。
 
-`run` 沒寫 `--max-depth` 時，server 會補上這次實驗的深度上限。
+`run` 沒寫 `--max-depth` 時，server 會補上這次實驗的深度上限；明確寫了但超過上限的指令會被拒絕，不送到引擎。檢查點名稱只能用英數字、`_`、`-`、`.`，和引擎相同。
+
+- 輸入圖符合深度目標時，一開始就存成 `best`，所以還沒改善前也能還原或匯出最佳狀態；不符合時，第一個符合的狀態才成為 `best`。
+- 工具參數依 `inputSchema` 檢查（型別、必填、列舉、名稱格式、`run` 的 1–20 條）。參數錯誤、指令被拒絕或失敗時，回應帶 `isError: true`，仍附上已執行指令的逐條結果。
+- `resyn2rs` 中途失敗時，已提交的步驟記入流程，回應註明圖已改變。
+- `write` 不能使用最佳狀態匯出檔的名稱 `best_state`。
+- 格式錯誤的 JSON-RPC 訊息（例如不是物件）得到該請求的錯誤回應，session 繼續。
 
 server 另外寫出幾個檔案：
 
@@ -79,7 +85,7 @@ server 另外寫出幾個檔案：
 4. 不好就 `restore`，好的狀態留下來。
 5. 不用的檢查點 `discard`，釋放顯存。
 
-檢查點只存差異。`resub`、`refactor`、`fraig` 之後的紀錄很小，`balance`、`rewrite -z` 之後則接近完整複本。`checkpoints` 會列出各自佔多少。
+檢查點多數只存差異，不划算時存完整複本。`resub`、`refactor`、`fraig` 之後的紀錄很小，`balance`、`rewrite -z` 之後則接近完整複本。`checkpoints` 會列出各自佔多少。
 
 ## 目標
 
@@ -119,7 +125,7 @@ exceeds it.
   cleanrs (resyn2rs; refactor; rewrite -z; balance: a few ANDs fewer at almost no cost),
   polish (resyn2rs -F 2; resub -K 12 -N 2 -F 4; rewrite -z; refactor -z -N 12; resub -K 10 -N 2 -F 2 -z: area polish of an already optimized graph within its depth; repeat while ANDs fall).
 Passes take about 1-500 ms. Lowering depth below the limit early can open room for area moves
-later, because each pass may use slack up to --max-depth.
+later, because passes may use slack up to --max-depth (refactor only with -l). --max-depth above the limit is rejected.
 Objective: fewest ANDs with depth <= T; ties go to lower depth. States deeper than T do not count.
 Use checkpoint/restore to branch: try an idea, compare, go back. Batch several commands per
 `run` call. Keep going until the budget says STOP.

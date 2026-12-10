@@ -125,7 +125,7 @@ refactor [OPTIONS]
 
 OPTIONS:
   -h,     --help              Print this help message and exit
-  -N UINT:UINT in [2 - 12]    Maximum cut leaves (default 10)
+  -N UINT:UINT in [2 - 12]    Maximum cut leaves (2 to 12, default 10)
           --max-depth UINT    Global logic depth limit
   -z                          Also accept replacements that remove no AND
   -l                          Allow depth growth within the global limit
@@ -227,7 +227,7 @@ checkpoint [OPTIONS] name
 
 
 POSITIONALS:
-  name TEXT REQUIRED          Checkpoint name
+  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.'
 
 OPTIONS:
   -h,     --help              Print this help message and exit
@@ -243,7 +243,7 @@ restore [OPTIONS] name
 
 
 POSITIONALS:
-  name TEXT REQUIRED          Checkpoint name
+  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.'
 
 OPTIONS:
   -h,     --help              Print this help message and exit
@@ -259,7 +259,7 @@ discard [OPTIONS] name
 
 
 POSITIONALS:
-  name TEXT REQUIRED          Checkpoint name
+  name TEXT REQUIRED          Checkpoint name: letters, digits, '_', '-' and '.'
 
 OPTIONS:
   -h,     --help              Print this help message and exit
