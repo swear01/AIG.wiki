@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `0652e5c`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `10f40b9`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -195,9 +195,9 @@ OPTIONS:
           --rounds UINT       Rounds in this command (default 0 = until a round proves no
                               merge)
   -C UINT:UINT in [0 - 1073741824] 
-                              Conflict limit of the CPU SAT stage for the pairs the device
-                              leaves open;
-                              calls start at a tenth of it (default 100000; 0 = no SAT stage)
+                              Conflict limit of one CPU SAT call for the pairs the device
+                              leaves open
+                              (default 100000; 0 = no SAT stage)
           --max-depth UINT    Global logic depth limit
   -v                          Print the counts and times of every round when the command ends
 ```
@@ -288,4 +288,85 @@ OPTIONS:
                               pass starts from)
   -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares in every resub (0 to
                               9, default 0)
+```
+
+### kick3
+
+依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+
+```text
+resyn2rs, then three rounds of depth kick, area recovery and fraig: fewest ANDs
+
+
+kick3 [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit for every step (default: the depth each
+                              step starts from)
+
+Steps: resyn2rs -F 3; rewrite -d --relax 4; resyn2rs -F 3; refactor -z -N 6;
+resub -z -K 6; resyn2rs -F 3; fraig; resyn2rs -F 3; rewrite -z; refactor -z;
+rewrite -z; resyn2rs -F 3; rewrite -d --relax 4; resyn2rs -F 3; refactor -z -N
+6; resub -z -K 6; resyn2rs -F 3; fraig; resyn2rs -F 3; rewrite -z; refactor -z;
+rewrite -z; resyn2rs -F 3; rewrite -d --relax 2; resyn2rs -F 3; refactor -z -N
+6; resub -z -K 6; resyn2rs -F 3; fraig; resyn2rs -F 3
+```
+
+### qualrs
+
+依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+
+```text
+resyn2rs, fraig, a depth kick and two more resyn2rs: fewer ANDs and levels
+
+
+qualrs [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit for every step (default: the depth each
+                              step starts from)
+
+Steps: resyn2rs; fraig; rewrite -d --relax 1; resyn2rs; resyn2rs
+```
+
+### depthrs
+
+依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+
+```text
+resyn2rs, depth restructuring until the depth stops dropping, then resyn2rs
+
+
+depthrs [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit for every step (default: the depth each
+                              step starts from)
+
+Steps: resyn2rs; rewrite -d --rounds 0; resyn2rs
+```
+
+### cleanrs
+
+依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+
+```text
+resyn2rs followed by a cheap sharing cleanup
+
+
+cleanrs [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit for every step (default: the depth each
+                              step starts from)
+
+Steps: resyn2rs; refactor; rewrite -z; balance
 ```
