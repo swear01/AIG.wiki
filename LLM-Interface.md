@@ -114,7 +114,7 @@ exceeds it.
   depth limit); grows the graph on its own, a kick: follow with resyn2rs; fraig; resyn2rs and
   keep it only if ANDs drop.
 - refactor [-z] [-N 2..12]: cone collapse + ISOP factoring (default 10 leaves).
-- dcrefactor [-z] [-N 2..12] [-S 6..16]: refactor that treats leaf-value combinations the graph never produces as don't-cares (proven by exhaustively simulating a window of S leaves below the cut); slower than refactor, alternating it with resyn2rs saves more ANDs than extra resyn2rs.
+- dcrefactor [-z] [-N 2..12] [-S 6..16]: refactor that treats leaf-value combinations the graph never produces as don't-cares (proven by exhaustively simulating a window of S leaves, cut leaves included, so S must exceed N); slower than refactor, alternating it with resyn2rs saves more ANDs than extra resyn2rs.
 - resub [-K 4..12] [-N 0..2] [-F 0..9] [-z]: Boolean resubstitution with up to N new ANDs;
   -F adds observability don't-cares.
 - fraig [-K K] [-N N] [-W W] [-C N] [--rounds N]: merge proven functionally equivalent nodes.

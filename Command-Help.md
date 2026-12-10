@@ -143,8 +143,9 @@ dcrefactor [OPTIONS]
 OPTIONS:
   -h,     --help              Print this help message and exit
   -N UINT:UINT in [2 - 12]    Maximum cut leaves (2 to 12, default 10)
-  -S UINT:UINT in [6 - 16]    Leaves of the window that proves which leaf values occur (6 to
-                              16, default 12)
+  -S UINT:UINT in [6 - 16]    Leaves of the window that proves which leaf values occur, cut
+                              leaves included
+                              (6 to 16, default 12; must exceed -N to find any)
           --max-depth UINT    Global logic depth limit
   -z                          Also accept replacements that remove no AND
   -l                          Allow depth growth within the global limit
