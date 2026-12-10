@@ -391,7 +391,7 @@ Steps: resyn2rs; refactor; rewrite -z; balance
 依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
 
 ```text
-Area polish within the depth the flow starts from; repeat while ANDs fall
+Area polish within the depth the flow starts from; rerun it until ANDs stop falling
 
 
 polish [OPTIONS]
