@@ -104,6 +104,9 @@ exceeds it.
   zero-gain moves (perturbs structure for later passes).
 - rewrite -d [--relax L] [--rounds N]: depth-oriented SOP balancing (like ABC &if -g);
   lowers depth, usually costs ANDs.
+- cover: rebuild the whole graph from a 4-input cut cover with the fewest cuts (within the
+  depth limit); grows the graph on its own, a kick: follow with resyn2rs; fraig; resyn2rs and
+  keep it only if ANDs drop.
 - refactor [-z] [-N 2..12]: cone collapse + ISOP factoring (default 10 leaves).
 - resub [-K 4..12] [-N 0..2] [-F 0..9] [-z]: Boolean resubstitution with up to N new ANDs;
   -F adds observability don't-cares.

@@ -82,6 +82,21 @@ OPTIONS:
                               Total candidate budget
 ```
 
+## cover
+
+```text
+Rebuild the graph from a 4-input cut cover with the fewest cuts under the depth limit
+
+
+cover [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-depth UINT    Global logic depth limit
+  -v                          Print the counts and times when the command ends
+```
+
 ## balance
 
 別名：`b`

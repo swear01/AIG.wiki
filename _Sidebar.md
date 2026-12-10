@@ -12,6 +12,7 @@
 - [read、write、stats](Command-IO)
 - [balance](Command-balance)
 - [rewrite（-z、-d）](Command-rewrite)
+- [cover](Command-cover)
 - [refactor](Command-refactor)
 - [resub](Command-resub)
 - [fraig](Command-fraig)

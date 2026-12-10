@@ -13,6 +13,7 @@
 | [`balance`](Command-balance) | `[-l] [--max-depth D]` | 重新配對 AND 樹，降低深度 |
 | [`rewrite`](Command-rewrite) | `[-z] [--rounds N] [--max-depth D]` | 用 4 輸入 cut 和預先算好的子圖庫做局部改寫，減少 AND |
 | [`rewrite -d`](Command-rewrite#rewrite--d降低深度) | `[--relax L] [--rounds N] [-v] [--max-depth D]` | 用積之和的平衡樹重建，降低深度 |
+| [`cover`](Command-cover) | `[-v] [--max-depth D]` | 用 cut 數最少的 4 輸入覆蓋重建整張圖；單獨用會增加 AND，是 keep-best 迴圈裡的擾動步驟 |
 | [`refactor`](Command-refactor) | `[-N 2..12] [-z] [-l] [--max-depth D]` | 把較大的 cut 摺成真值表，重新因式分解 |
 | [`resub`](Command-resub) | `[-K 4..12] [-N 0..2] [-F 0..9] [-z] [-l] [--max-depth D]` | 用圖上已有的訊號重新表示節點 |
 | [`fraig`](Command-fraig) | `[-K] [-N] [-W] [-C] [--rounds N] [-v] [--max-depth D]` | 合併經證明功能相同（或互補、恆為常數）的節點 |
@@ -45,7 +46,7 @@
 | --- | --- |
 | 降低深度 | `balance`；要降更多時用 `rewrite -d`，它通常會多花一些 AND |
 | 減少 AND | `rewrite`、`refactor`、`resub`；從原始輸入出發時第一輪效果最大 |
-| 跳出局部最佳 | `rewrite -z`、`refactor -z`：AND 不變，但改變結構，讓下一條指令找到新機會 |
+| 跳出局部最佳 | `rewrite -z`、`refactor -z`：AND 不變，但改變結構，讓下一條指令找到新機會；`cover` 重組得更多，接 `resyn2rs; fraig; resyn2rs`，AND 較少才保留 |
 | 合併功能重複的邏輯 | `fraig`，其他指令都做不到這件事 |
 | 一條標準流程 | resyn2 腳本或 `resyn2rs`，見 [別名](#別名) |
 | 更好的起點 | 具名流程：AND 最少用 `kick3`，AND 和深度一起降用 `qualrs`，深度最低用 `depthrs`，便宜地多省一點用 `cleanrs`；已最佳化的圖在同一深度內再省 AND 用 `polish` |
