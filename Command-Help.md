@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `cb3e3a5`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `af6a1dd`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -192,13 +192,12 @@ OPTIONS:
   -K UINT:INT in [2 - 16]     Leaf limit of a proof window (2 to 16, default 16)
   -N UINT:INT in [1 - 1024]   ANDs a window may expand (1 to 1024, default 256)
   -W UINT:INT in [1 - 4096]   Random simulation words per round (1 to 4096, default 64)
-          --rounds UINT       Rounds in this command (default 1; 0 = until a round proves no
-                              merge and finds no
-                              new counterexample)
+          --rounds UINT       Rounds in this command (default 0 = until a round proves no
+                              merge)
   -C UINT:UINT in [0 - 1073741824] 
                               Conflict limit of one CPU SAT call for the pairs the device
                               leaves open
-                              (default 1000; 0 = no SAT stage)
+                              (default 100000; 0 = no SAT stage)
           --max-depth UINT    Global logic depth limit
   -v                          Print the counts and times of every round when the command ends
 ```
