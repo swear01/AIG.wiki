@@ -1,6 +1,6 @@
 # 效能量測與結果
 
-> **本頁結果的版本：** `aig` 的 AND、深度、時間是 `main` `f16e69a` 在 2026-12-10 量的，`fraig` 一節的 ABC 對照是 `af6a1dd` 在 2026-12-10 量的，「resyn2rs 之後接 fraig」是 `0652e5c` 在 2026-12-11 量的，`resyn2rs` 一節的 `aig` 是 `fc18511` 在 2026-12-11 量的，「具名流程」是 `fecd6c5` 在 2026-12-11 量的，ABC 是 2026-12-10 量的；ABC、CULS-fast 的時間和各工具的顯存峰值是 2026-12-07 量的，ABC `&fraig` 是 2026-12-10 量的。環境：NVIDIA RTX 4090、CUDA 13.5、Release 建置。
+> **本頁結果的版本：** `aig` 的 AND、深度、時間是 `main` `f16e69a` 在 2026-12-10 量的，`fraig` 一節的 ABC 對照是 `af6a1dd` 在 2026-12-10 量的，「resyn2rs 之後接 fraig」是 `0652e5c` 在 2026-12-11 量的，`resyn2rs` 一節的 `aig` 是 `fc18511` 在 2026-12-11 量的，「具名流程」是 `fecd6c5` 在 2026-12-11 量的，ABC 是 2026-12-10 量的；`aig` 的顯存峰值是 `c5ce49a` 在 2026-12-11 量的，ABC、CULS-fast 的時間和 CULS-fast 的顯存峰值是 2026-12-07 量的，ABC `&fraig` 是 2026-12-10 量的。環境：NVIDIA RTX 4090、CUDA 13.5、Release 建置。
 
 這一頁說明用哪些圖量、怎麼量、怎麼確認結果等價，以及目前和 ABC、CULS-fast 對照的結果。
 
@@ -170,13 +170,13 @@ ethernet 上兩邊都已找不到更多等價：ABC 在 `aig` 的結果上只再
 
 ### 顯存峰值
 
-跑 resyn2 時用 NVML 量的峰值，扣掉啟動前的基線。
+跑 resyn2 時用 NVML 每 5 ms 取樣的峰值，扣掉啟動前的基線；每張圖 3 次，列出範圍。
 
 | 圖 | `aig` | CULS-fast |
 | --- | --- | --- |
-| twentythree、twenty、sixteen | 4.5–6.3 GiB | 11.7–17.6 GiB |
-| 6s299b685-comb | 5.3–6.5 GiB | — |
-| 其他圖 | 1.4–2.9 GiB | — |
+| twentythree、twenty、sixteen | 4.5–6.9 GiB | 11.7–17.6 GiB |
+| 6s299b685-comb | 2.7 GiB | — |
+| 其他圖 | 0.7–1.3 GiB | — |
 
 ### 摘要
 
