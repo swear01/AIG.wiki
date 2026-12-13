@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `c35af86`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `f55d9a0`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -85,7 +85,8 @@ OPTIONS:
 ## cover
 
 ```text
-Rebuild the graph from a 4-input cut cover with the fewest cuts under the depth limit
+Rebuild the graph from a 4-input cut cover with the fewest cuts under the depth
+limit
 
 
 cover [OPTIONS]
@@ -234,6 +235,33 @@ OPTIONS:
                               Conflict limit of the CPU SAT stage for the pairs the device
                               leaves open;
                               calls start at a tenth of it (default 100000; 0 = no SAT stage)
+          --max-depth UINT    Global logic depth limit
+  -v                          Print the counts and times of every round when the command ends
+```
+
+## rewire
+
+```text
+Windowed redundancy addition and removal: add fanins that the window's care
+set allows, then drop every fanin it no longer needs
+
+
+rewire [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+  -K UINT:INT in [6 - 16]     Leaf limit of a window (6 to 16, default 11)
+  -N UINT:INT in [3 - 2048]   ANDs a window may hold (3 to 2048, default 96)
+  -F UINT:INT in [2 - 12]     Fanin limit of a multi-input AND (2 to 12, default 8)
+  -G UINT:INT in [0 - 8]      Fanins added to one node per move (0 to 8, default 4)
+  -L UINT                     Only add fanins within this many edges of the node (default 0 =
+                              whole window)
+  -I UINT                     Window rounds (default 10)
+  -M UINT                     Moves per window and round (default 2000)
+  -C UINT:INT in [1 - 64]     Independent chains per window, best kept (1 to 64, default 1)
+  -S UINT                     Random seed (default 1)
+  -T FLOAT                    Start no round after this many seconds (default 0 = no limit)
           --max-depth UINT    Global logic depth limit
   -v                          Print the counts and times of every round when the command ends
 ```
@@ -415,7 +443,8 @@ Steps: resyn2rs; refactor; rewrite -z; balance
 依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
 
 ```text
-Area polish within the depth the flow starts from; rerun it until ANDs stop falling
+Area polish within the depth the flow starts from; rerun it until ANDs stop
+falling
 
 
 polish [OPTIONS]

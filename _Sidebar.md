@@ -16,6 +16,7 @@
 - [refactor](Command-refactor)
 - [dcrefactor](Command-dcrefactor)
 - [resub](Command-resub)
+- [rewire](Command-rewire)
 - [fraig](Command-fraig)
 - [檢查點](Command-Checkpoints)
 - [指令說明（自動產生）](Command-Help)

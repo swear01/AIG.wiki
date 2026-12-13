@@ -94,6 +94,23 @@
 5. **`-F` 的 don't-care。** 往 fanout 方向看 F 層，找出「根翻轉時，哪些輸入組合會改變某個輸出」，只要求替換在這些組合（care 列）上和根相同。window 與展開的旁支 AND 共用 `min(kMaxOdcNodes, kMaxWindowAnds - MFFC 大小)` 個名額，兩個常數目前都是 48。根的所有引用都要在 window 內。只要有一個直接 fanout 放不下，這個根就改用完整真值表比對。用三值模擬求 care 列，比 ABC 的做法保守。因為同一批的勝出者同時提交，用了 don't-care 的候選還會把 fanout 那一塊也列為不可動，別的替換就不會讀到函數已改變的節點。
 6. **追加一回合。** 首批提交後，對它改到的區域再搜尋一回合（見 [Architecture](Architecture) 的「追加回合」）：用同一組 `-K`／`-N`，不用 don't-care，只收正增益、不讓根變深的替換。只追加一回合，對應 ABC 每個 pass 只拜訪每個節點一次；回合再多，會沿長鏈每回合推進一步，留下的長鏈讓後面的 pass 降不了深度。
 
+## rewire
+
+**Window。** 內部節點 I 與葉子 L（|L| ≤ K），I 的每個 fanin 都在 I ∪ L。主機從最高層的根往下展開 cut（每次取新增葉子最少者），到 N 個 AND 或葉子滿 K 為止，再把 fanin 全在 window 內的 fanout 併入。各 window 的內部節點互不相交，葉子可重疊。當整張圖的輸入數不超過 K，cone 可穿過較寬的 cut 一路展開到 PI，window 的葉子就是 PI（全域情形）。window 的輸出是 window 外還有 fanout 或驅動 PO 的內部節點；輸出一律視為可觀察，葉子的 2^K 種組合一律視為可能出現。這比全域的 ODC／SDC 保守，但每個輸出對葉子的函數都被精確保留，所以互不相交的 window 可以同時改寫。
+
+**Supernode。** 在 window 內把 fanout 為 1、以非反相邊相連的 AND 子節點吸收進父節點，直到 F 個 fanin。成本是每個活的 supernode 的 (fanin 數 − 1) 之和。
+
+**一個 warp 一個 instance。** instance 是 window 與鏈的組合，由一個 warp 執行（一次一個 window，鏈不同種子）。每個節點一列 2^(K-6) 個 64 位元字的真值表，每個 lane 負責其中幾個字，所以 K = 11 時一個 lane 一字。平行度有三層：同一步內候選和字的交集測試、同時進行的所有 window、每個 window 的多條鏈。
+
+**一步。**
+1. 隨機取一個活的 supernode n，翻轉它並只重新模擬它在 window 內的 fanout，窗口輸出有任何位元改變的位置就是 care set；`tvec = tt[n] & care`。
+2. 候選是不在 n 的 fanout 內、還不是 n 的 fanin 的葉子與活 supernode，兩種極性。`tvec & ~c = 0` 的候選可以加入（n 的函數在 care 上不變）。若有 `-L`，再要求距離 n 在 L 條邊內，距離由 window 圖上的 Jacobi BFS（`atomicMin`）算出。每步以 reservoir sampling 取至多 min(G, F − fanin 數) 個。
+3. 加入後依隨機順序逐一嘗試刪掉每個 fanin，刪掉後 n 的函數在 care 上不變就刪。
+4. 檢查層數：n 與它 fanout 的 AND 樹的到達層數（依到達層數由小到大合併兩個最小者）不得高於各自在 window 內的原層數。再算因 fanout 歸零而死掉的節點省下的 AND。成本變化不大於 0 就接受（允許不省 AND 的平台移動）。接受時若新 fanin 排在 n 之後或有節點死去，就重建拓撲序。
+5. 接受後重新模擬 n 與它的 fanout。
+
+**回合。** 主機選 window 並上傳；裝置各自跑 M 步；主機取每個 window 最好的鏈，重建成 AND 樹（同樣的到達層數排序）並以 canonicalizer 套用。結果若增加 AND 或超過深度上限就整輪丟棄。window 的選取與重建在 CPU 上，搜尋在 GPU 上。
+
 ## fraig
 
 **目標：** 合併功能相同、互為反相或恆為常數的節點。合併錯一對，整張圖就不等價，所以每一筆合併都必須先被證明。
