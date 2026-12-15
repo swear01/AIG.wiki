@@ -109,7 +109,7 @@
 4. 檢查層數：n 與它 fanout 的 AND 樹的到達層數（依到達層數由小到大合併兩個最小者）不得高於各自在 window 內的原層數。再算因 fanout 歸零而死掉的節點省下的 AND。成本變化不大於 0 就接受（允許不省 AND 的平台移動）。接受時若新 fanin 排在 n 之後或有節點死去，就重建拓撲序。
 5. 接受後重新模擬 n 與它的 fanout。
 
-**回合。** 主機選 window 並上傳；裝置各自跑 M 步；主機取每個 window 最好的鏈，重建成 AND 樹（同樣的到達層數排序）並以 canonicalizer 套用。結果若增加 AND 或超過深度上限就整輪丟棄。window 的選取與重建在 CPU 上，搜尋在 GPU 上。
+**回合。** 主機選 window 並上傳；裝置各自最多跑 M 步，連續 P·S 步（S 是 supernode 數）都沒被接受就提早結束：小 window 很快就沒有能改變它的步，仍有平台移動被接受的大 window 則繼續跑；主機取每個 window 最好的鏈，重建成 AND 樹（同樣的到達層數排序）並以 canonicalizer 套用。結果若增加 AND 或超過深度上限就整輪丟棄。window 的選取與重建在 CPU 上，搜尋在 GPU 上。
 
 ## fraig
 

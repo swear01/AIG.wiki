@@ -17,7 +17,7 @@
 | [`refactor`](Command-refactor) | `[-N 2..12] [-z] [-l] [--max-depth D]` | 把較大的 cut 摺成真值表，重新因式分解 |
 | [`dcrefactor`](Command-dcrefactor) | `[-N 2..12] [-S 6..16] [-z] [-l] [--max-depth D]` | 同 `refactor`，但把 cut 輸入不會出現的取值組合當 don't-care |
 | [`resub`](Command-resub) | `[-K 4..12] [-N 0..2] [-F 0..9] [-z] [-l] [--max-depth D]` | 用圖上已有的訊號重新表示節點 |
-| [`rewire`](Command-rewire) | `[-K 6..16] [-N] [-F] [-G] [-L] [-I] [-M] [-C] [-S] [-T SEC] [-v] [--max-depth D]` | windowed 冗餘加入與移除（對應 ABC `rewire`），不增加任何節點的層數 |
+| [`rewire`](Command-rewire) | `[-K 6..16] [-N] [-F] [-G] [-L] [-I] [-M] [-P] [-C] [-S] [-T SEC] [-v] [--max-depth D]` | windowed 冗餘加入與移除（對應 ABC `rewire`），不增加任何節點的層數 |
 | [`fraig`](Command-fraig) | `[-K] [-N] [-W] [-C] [--rounds N] [-v] [--max-depth D]` | 合併經證明功能相同（或互補、恆為常數）的節點 |
 | [`checkpoint`](Command-Checkpoints) | `<name>` | 以名稱記住目前的圖 |
 | [`restore`](Command-Checkpoints) | `<name>` | 回到某個檢查點 |

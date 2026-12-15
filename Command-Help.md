@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `f55d9a0`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `612d162`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -57,11 +57,16 @@ OPTIONS:
   -z,     --zero-gain Excludes: --depth 
                               Also accept replacements that remove no AND (ABC rewrite -z)
   -d,     --depth Excludes: --zero-gain 
-                              Lower the depth instead: balanced sums of products over 4-input
-                              cuts (ABC &if -g -K 4)
+                              Lower the depth instead: balanced sums of products over 4- to
+                              6-input cuts (ABC if -g)
           --relax UINT Needs: --depth 
                               With -d: levels allowed above the best depth the restructuring
                               reaches (default 0)
+  -K UINT:UINT in [4 - 6] Needs: --depth 
+                              With -d: leaves of a cut, 4 to 6 (default 4; ABC if -g -K)
+  -C UINT:UINT in [2 - 16] Needs: --depth 
+                              With -d -K 5|6: cuts a node keeps, its own AND included, 2 to 16
+                              (default 8; ABC if -C)
   -v Needs: --depth           With -d: print the counts and times of every round when the
                               command ends
 ```
@@ -256,9 +261,11 @@ OPTIONS:
   -F UINT:INT in [2 - 12]     Fanin limit of a multi-input AND (2 to 12, default 8)
   -G UINT:INT in [0 - 8]      Fanins added to one node per move (0 to 8, default 4)
   -L UINT                     Only add fanins within this many edges of the node (default 0 =
-                              whole window)
+                              whole window; larger than the window is capped at the window)
   -I UINT                     Window rounds (default 10)
-  -M UINT                     Moves per window and round (default 2000)
+  -M UINT                     Move limit per window and round (default 2000)
+  -P UINT                     Stop a chain after P times its supernodes of rejected moves in a
+                              row (default 20; 0 = always run all M moves)
   -C UINT:INT in [1 - 64]     Independent chains per window, best kept (1 to 64, default 1)
   -S UINT                     Random seed (default 1)
   -T FLOAT                    Start no round after this many seconds (default 0 = no limit)
