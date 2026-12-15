@@ -107,7 +107,7 @@
 
 **Supernode。** 在 window 內把 fanout 為 1、以非反相邊相連的 AND 子節點吸收進父節點，直到 F 個 fanin。成本是每個活的 supernode 的 (fanin 數 − 1) 之和。
 
-**一個 warp 一個 instance。** instance 是 window 與鏈的組合，由一個 warp 執行（一次一個 window，鏈不同種子）。每個節點一列 2^(K-6) 個 64 位元字的真值表，每個 lane 負責其中幾個字，所以 K = 11 時一個 lane 一字。平行度有三層：同一步內候選和字的交集測試、同時進行的所有 window、每個 window 的多條鏈。
+**一個 tile 一條鏈。** 一個 instance 是一個 window 的一條搜尋鏈，使用獨立種子。每個節點的真值表有 2^(max(6, 葉數)−6) 個 64 位元字。每條鏈由 4、8、16 或 32 個 lane 分攤這些字。instance 少時用較寬的 tile，數量多時可縮小 tile，讓同一個 warp 同時處理多條鏈。
 
 **一步。**
 1. 隨機取一個活的 supernode n，翻轉它並只重新模擬它在 window 內的 fanout，窗口輸出有任何位元改變的位置就是 care set；`tvec = tt[n] & care`。

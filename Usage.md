@@ -8,10 +8,10 @@ aig [-f SCRIPT] [-t N]
 | --- | --- |
 | `-f`, `--file SCRIPT` | 批次模式：依序執行腳本，遇到第一個錯誤就停，並以非零狀態退出。 |
 | （不帶 `-f`） | 互動模式：從 stdin 逐行讀指令。出錯後繼續等下一條；讀到 EOF 時，若曾有指令失敗就以非零狀態退出。 |
-| `-t`, `--threads N` | CPU 執行緒上限，預設用程序可用的所有 CPU（CPU affinity 允許的數目，`taskset` 會縮小它）；N 超過可用數目時也只用可用的。只影響 `fraig` 的 SAT 階段，其他工作（包括讀入後的規範化）都在 GPU 上。 |
+| `-t`, `--threads N` | CPU 執行緒上限，預設用程序可用的所有 CPU（CPU affinity 允許的數目，`taskset` 會縮小它）；N 超過可用數目時也只用可用的。只限制 `fraig` 的 SAT 階段。`rewire` 選取與重建 window 會用程序可用的 CPU，不受 `-t` 限制。 |
 | `-h`, `--help` | 印出選項說明。 |
 
-所有指令都在 GPU 上執行。輸出保證和輸入等價、無環、不超過深度上限；但 GPU 的 pass 不保證每次結果完全相同，同一個流程跑兩次，可能差幾個 AND 或一兩層深度。
+最佳化需要 CUDA。輸出保證和輸入等價、無環、不超過深度上限；但 GPU 的 pass 不保證每次結果完全相同，同一個流程跑兩次，可能差幾個 AND 或一兩層深度。
 
 ## 腳本格式
 
@@ -64,14 +64,16 @@ ands=<N> depth=<N> pis=<N> pos=<N> last_ms=<ms>
 
 ## 深度上限 `--max-depth`
 
-每條最佳化指令都接受 `--max-depth D`。D 是全圖的邏輯層數上限，PI 和常數在第 0 層。
+最佳化指令接受 `--max-depth D`。D 是全圖的邏輯層數上限，PI 和常數在第 0 層。
 
 - 省略時，D 取「最近一次 `read` 的深度」和「目前深度」中較大的一個。所以放寬過一次之後，不帶參數的指令仍能執行。
 - 指定的值只對這一條指令有效，不會延續。要一直放寬，每條都要寫。
 - 指定值小於目前深度時，指令回報錯誤，不執行。
 - 結果一定不超過 D。實作方式見 [架構：深度控制](Architecture#深度控制)。
 
-要比較不同流程時，每條指令都明確傳入同一個 D，例如原始輸入的深度。
+`resyn2rs` 省略 D 時，每一步都守住該步開始時的深度。`refactor` 和 `dcrefactor` 預設也守住當前深度，只有加 `-l` 才能用到較寬的上限。`resub -l` 則加上更嚴格的限制，連個別替換根都不能變深。
+
+要比較固定深度預算下的面積，先確認兩條流程的起點都符合 D，再對每一步傳入相同的 D。
 
 ## 讓程式驅動 `aig`
 
@@ -102,25 +104,40 @@ print(cmd("stats"))   # ['ands=... depth=... pis=... pos=... last_ms=...']
 
 不要送空白行或註解行給互動程序，它們沒有回應，讀取端會一直等。repo 的 `tools/explore/aigdriver.py` 是完整的 driver，加上逾時、trace 和檢查點，見 [LLM 介面](LLM-Interface)。
 
-## 一個 session 裡試不同的流程
+## 用同一個起點比較兩條流程
 
-用檢查點分支：
+先跑一次 `resyn2rs`，記下 AND 數和深度，再從同一張圖各試一次。下面腳本會寫出兩份候選檔，請先確認輸出檔名可以覆寫。
 
 ```text
 read in.aig
-checkpoint input
-balance
-rewrite
-refactor
+resyn2rs
 stats
-checkpoint a
-rewrite -z
+checkpoint base
+rewrite -d -K 6 -C 8 -v
+resyn2rs
+stats
+write depth.aig
+restore base
+resub -K 8 -N 2
 refactor -z
 stats
-# 比 a 差就退回
-restore a
-resub -K 8 -N 2
-stats
+write area.aig
+discard base
 ```
 
-指令說明見 [檢查點](Command-Checkpoints)。
+- **深度優先**時看 `depth.aig`。`rewrite -d` 可能增加 AND，後面的 `resyn2rs` 嘗試收回面積。只想先快速試一次時，可把這行換成 `rewrite -d -v`。
+- **面積優先**時看 `area.aig`。`resub` 可能用掉先前省下的深度。若要守住基準深度，請把第一行 `stats` 的 `depth` 數值帶入 `resub` 的 `--max-depth`。
+- **選結果**時連基準一起比較。先排除超過目標深度的圖，再比 AND 數。腳本不會自動選優。要保留基準檔可在 `checkpoint base` 前加 `write base.aig`。
+
+`stats` 只計前一條指令。要量每條路線的耗時，請在每個 pass 後面各放一個 `stats`，只加總最佳化指令的 `last_ms`。比較時先暖跑一次，再從相同檢查點重跑多次取中位數。若兩份 AIGER 位元組不同，可用 ABC 的 `cec in.aig depth.aig` 與 `cec in.aig area.aig` 分別對原始輸入驗證。
+
+## 顯存有限時怎麼調
+
+| 情境 | 可以先試 | 取捨 |
+| --- | --- | --- |
+| 降深度 | 先試 `rewrite -d`，需要更寬的 cut 再試 `rewrite -d -K 6 -C 4` | `-K 5/6` 每多保留一個 cut，每節點多 36 bytes。降低 `-C` 會減少候選。 |
+| 重接 window | 先用 `rewire -I 1 -C 1 -K 11 -v`，觀察單輪收益 | `-C` 是獨立搜尋鏈數。`-K` 增加一，最大真值表加倍。`-M` 和 `-I` 主要控制時間。 |
+| 多個分支 | 用 `checkpoints` 查紀錄大小，用 `discard NAME` 放掉已不用的名稱 | 總計 `bytes` 只含檢查點紀錄，其他分支仍可能引用中間版本。 |
+| 同時跑多條流程 | 減少同張卡上的常駐程序，優先在同一個程序內切換分支 | 每個程序都有 CUDA context 與工作區。即使命令輪流執行，常駐配置仍會重疊。 |
+
+更多細節見[檢查點](Command-Checkpoints)與[各 pass 的做法](Architecture-Passes)。
