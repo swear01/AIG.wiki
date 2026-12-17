@@ -5,8 +5,8 @@
 ## 需要什麼
 
 - 一張 NVIDIA GPU 和 CUDA Toolkit 13.5。設定時會檢查 `nvcc` 的版本；找不到 `nvcc` 時設定步驟直接失敗，沒有不含 CUDA 的建置。
-- 支援 C++23 的編譯器。建置預設尋找 GCC 16，因為程式用到的 C++23 功能在它上面測過；`nvcc` 用同一個編譯器當 host compiler。
-- CMake 和 Ninja。
+- 支援 C++23 的編譯器。建置預設尋找 GCC 16.2 以上版本，因為程式用到的 C++23 功能在它上面測過；`nvcc` 用同一個編譯器當 host compiler。
+- CMake 3.28 以上和 Ninja。
 
 其他依賴（命令列解析用的 CLI11、`fraig` 的 SAT 求解用的 CaDiCaL）在設定時由 CMake 自動下載，版本固定。
 
@@ -36,7 +36,9 @@ ninja -C build
 ctest --test-dir build --output-on-failure
 ```
 
-每個測試是一支小型 C++ 執行檔，失敗時回傳非零值，不使用測試框架。測試涵蓋 AIGER 讀寫、規範化、cut、選擇、提交、各 pass、逐行協定、檢查點，以及 `tools/explore` 的 driver 和 MCP server。
+測試涵蓋 AIGER 讀寫、規範化、cut、選擇、提交、各 pass、逐行協定、檢查點，以及 `tools/explore` 的 driver 和 MCP server。
+
+`test_gpu_analysis` 檢查同一個輸入被多次引用時的扇出數和深度。`test_gpu_rewrite` 測試 64 葉和 65 葉的平衡樹排序分界。`test_gpu_sopbalance` 涵蓋最後一個 warp 只有一個節點的長鏈，以及 5 葉和 6 葉模式下的短 cut。
 
 `test_gpu_resub` 也檢查寬視窗搜尋沒有候選時能否沿用結果，以及改變圖或選項後是否重新搜尋。另有測例確認追加回合沒改圖時，下一次搜尋仍按完整的反向層數檢查深度。
 
