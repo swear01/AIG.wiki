@@ -104,6 +104,25 @@ print(cmd("stats"))   # ['ands=... depth=... pis=... pos=... last_ms=...']
 
 不要送空白行或註解行給互動程序，它們沒有回應，讀取端會一直等。repo 的 `tools/explore/aigdriver.py` 是完整的 driver，加上逾時、trace 和檢查點，見 [LLM 介面](LLM-Interface)。
 
+## 比較標準與精簡流程
+
+想用較少步驟搜尋較小的圖時，可從同一份輸入比較 `resyn2rs` 和 `resyn2rs --compact`。下例用檢查點保留輸入，兩次 `stats` 各自量到一整條流程的時間。
+
+```text
+read in.aig
+checkpoint input
+resyn2rs
+stats
+restore input
+resyn2rs --compact
+stats
+discard input
+```
+
+先看兩次 `depth` 是否符合目標，再比較 `ands` 和 `last_ms`。要保留兩個結果，可在兩次 `stats` 後分別加上 `write standard.aig` 和 `write compact.aig`。同名檔案會被覆寫。
+
+標準流程跑 18 步，預設關閉可觀察性 don't-care 搜尋。精簡流程跑 13 步，會根據第一次 `resub` 和隨後 `rewrite` 的 AND 降幅決定後續搜尋範圍。要固定範圍可用 `resyn2rs --compact -F 3`，四次搜尋都看三層扇出。用 `-F 0` 可全部關閉。完整步驟見[指令總覽](Command-Reference#別名)。
+
 ## 用同一個起點比較兩條流程
 
 先跑一次 `resyn2rs`，記下 AND 數和深度，再從同一張圖各試一次。下面腳本會寫出兩份候選檔，請先確認輸出檔名可以覆寫。
@@ -135,7 +154,7 @@ discard base
 
 | 情境 | 可以先試 | 取捨 |
 | --- | --- | --- |
-| 降深度 | 先試 `rewrite -d`，需要更寬的 cut 再試 `rewrite -d -K 6 -C 4` | `-K 5/6` 每多保留一個 cut，每節點多 36 bytes。降低 `-C` 會減少候選。 |
+| 降深度 | 先試 `rewrite -d`，需要更寬的 cut 再試 `rewrite -d -K 6 -C 4` | 每多保留一個 cut，`-K 5` 每個 AND 多用 24 bytes，`-K 6` 多用 32 bytes。降低 `-C` 會減少候選。 |
 | 重接 window | 先用 `rewire -I 1 -C 1 -K 11 -v`，觀察單輪收益 | `-C` 是獨立搜尋鏈數。`-K` 增加一，最大真值表加倍。`-M` 和 `-I` 主要控制時間。 |
 | 多個分支 | 用 `checkpoints` 查紀錄大小，用 `discard NAME` 放掉已不用的名稱 | 總計 `bytes` 只含檢查點紀錄，其他分支仍可能引用中間版本。 |
 | 同時跑多條流程 | 減少同張卡上的常駐程序，優先在同一個程序內切換分支 | 每個程序都有 CUDA context 與工作區。即使命令輪流執行，常駐配置仍會重疊。 |

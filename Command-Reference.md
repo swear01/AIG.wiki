@@ -27,18 +27,23 @@
 
 ## 別名
 
-別名只代表另一個指令，或一串固定的指令，沒有自己的演算法。
+別名可以是單一指令的簡寫，也可以代表一串指令。下表列出各流程的執行順序。
 
 | 名稱 | 用途 | 等於 |
 | --- | --- | --- |
 | `b` | `balance` 的簡寫 | `balance`，選項相同 |
-| `resyn2rs [-F F] [--max-depth D]` | 一條指令跑完 ABC 的 resyn2rs：在 resyn2 中穿插大量 `resub`，AND 較少，但時間長好幾倍 | `b`；`resub -K 6`；`rewrite`；`resub -K 6 -N 2`；`refactor`；`resub -K 8`；`b`；`resub -K 8 -N 2`；`rewrite`；`resub -K 10`；`rewrite -z`；`resub -K 10 -N 2`；`b`；`resub -K 12`；`refactor -z`；`resub -K 12 -N 2`；`rewrite -z`；`b`。`--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（同 ABC），`b` 降下的層數不會被後面的步驟用掉。`-F` 用於每個 `resub`。任何一步失敗就停下，已完成的步驟保留，並在錯誤標記前各印一行 `committed <指令>`（見 [使用方式](Usage)）。 |
+| `resyn2rs [-F 0..9] [--max-depth D]` | 標準流程，依 ABC 的順序跑 18 步，預設 `-F 0` | `b`、`resub -K 6`、`rewrite`、`resub -K 6 -N 2`、`refactor`、`resub -K 8`、`b`、`resub -K 8 -N 2`、`rewrite`、`resub -K 10`、`rewrite -z`、`resub -K 10 -N 2`、`b`、`resub -K 12`、`refactor -z`、`resub -K 12 -N 2`、`rewrite -z`、`b` |
+| `resyn2rs --compact [-F 0..9] [--max-depth D]` | 精簡流程，跑 13 步，四次 `resub` 都用 `-N 2` | `b`、`resub -K 6 -N 2`、`rewrite`、`refactor`、`b`、`resub -K 8 -N 2`、`rewrite -z`、`resub -K 10 -N 2`、`b`、`refactor -z`、`resub -K 12 -N 2`、`rewrite -z`、`b` |
 | `kick3 [--max-depth D]` | 具名流程，AND 最少：在 `resyn2rs -F 3` 之後做三輪「擾動再回收」，時間比 `resyn2rs` 長很多 | `resyn2rs -F 3`，接著兩輪 `rewrite -d --relax 4`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`；`rewrite -z`；`refactor -z`；`rewrite -z`；`resyn2rs -F 3`，最後一輪 `rewrite -d --relax 2`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`。完整步驟用 `kick3 -h` 查。 |
 | `qualrs [--max-depth D]` | 具名流程，AND 和深度都比 `resyn2rs` 少 | `resyn2rs`；`fraig`；`rewrite -d --relax 1`；`resyn2rs`；`resyn2rs` |
 | `depthrs [--max-depth D]` | 具名流程，深度最低，通常多花一些 AND | `resyn2rs`；`rewrite -d --rounds 0`；`resyn2rs` |
 | `cleanrs [--max-depth D]` | 具名流程，幾乎不加時間地比 `resyn2rs` 再省一些 AND | `resyn2rs`；`refactor`；`rewrite -z`；`balance` |
 | `polish [--max-depth D]` | 具名流程，給已經最佳化、深度已定的圖在同一深度內再省 AND；重複執行到 AND 不再減少 | `resyn2rs -F 2`；`resub -K 12 -N 2 -F 4`；`rewrite -z`；`refactor -z -N 12`；`resub -K 10 -N 2 -F 2 -z` |
 | resyn2（腳本，不是指令） | ABC 的標準流程，也是這個專案比較品質和速度的基準 | `balance`；`rewrite`；`refactor`；`balance`；`rewrite`；`rewrite -z`；`balance`；`refactor -z`；`rewrite -z`；`balance`。比較時每一步都帶同一個 `--max-depth D`，D 通常取原始輸入的深度。 |
+
+兩種 `resyn2rs` 都把明訂的 `-F` 套用到每個 [`resub`](Command-resub)。省略 `-F` 時，`--compact` 的第一次 `resub` 往扇出方向看兩層。若它比緊接的 `rewrite` 省下更多 AND，後三次就改看三層。平手或 `rewrite` 省得更多時，仍看兩層。
+
+`resyn2rs` 的 `--max-depth D` 適用於每一步。省略時，每一步都以該步開始時的深度為上限。執行步驟或讀取統計資料失敗時，已完成的步驟會保留，錯誤訊息前的 `committed` 行會列出各步實際使用的選項。見[兩種流程的比較範例](Usage#比較標準與精簡流程)。
 
 具名流程（`kick3`、`qualrs`、`depthrs`、`cleanrs`、`polish`）的 `--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（`resyn2rs` 步驟照它自己的規則逐步保層），`polish` 則以整條流程開始時的深度為每一步的上限，所以流程不會增加深度。任何一步失敗就停下，已完成的步驟保留，並在錯誤標記前各印一行 `committed <指令>`（失敗的步驟是 `resyn2rs` 時，接著列出它自己完成的 pass）。`-h` 列出展開後的步驟。
 
@@ -57,11 +62,11 @@
 
 ## 共通規則
 
-- **一條指令一個 pass。** 每條最佳化指令讀目前的圖，選出一批互不衝突的替換，一次提交。`rewrite`、`fraig` 的 `--rounds N` 在同一條指令內重複最多 N 輪；`fraig` 預設做到某一輪沒有合併為止。正增益的 `rewrite` 和 `refactor` 在第一批提交後，會對改動過的區域再做幾回，直到不再減少 AND。原理見 [架構](Architecture#一個-pass-怎麼進行)。
-- **深度上限。** 每條指令都受 `--max-depth` 約束，省略時是 `max(讀入時的深度, 目前深度)`，見 [使用方式](Usage#深度上限---max-depth)。
+- **回合與流程。** 一條指令可以執行單一 pass 或整條流程。`rewrite`、`fraig` 的 `--rounds N` 在同一條指令內重複最多 N 輪；`fraig` 預設做到某一輪沒有合併為止。`rewrite`、`refactor` 和 `resub` 在第一批提交後，還能對改動過的區域追加回合。原理見 [架構](Architecture#一個-pass-怎麼進行)。
+- **深度上限。** 單獨執行最佳化指令時，省略 `--max-depth` 通常採用 `max(讀入時的深度, 目前深度)`。`resyn2rs` 與具名流程的逐步上限見[別名](#別名)，其他限制見[使用方式](Usage#深度上限---max-depth)。
 - **增益。** 預設只接受減少 AND 的替換。`-z` 也接受零增益替換。
 - **`-l` 在各指令的意思不同**，沿用 ABC 或 CULS-fast：`balance -l` 放寬共用配對的搜尋層數；`refactor -l` 允許根變深（仍受全圖上限約束）；`resub -l` 則**禁止**根變深。
 - **失敗不改圖。** 指令失敗時不發布結果。多步的 `resyn2rs` 與具名流程例外：失敗前已提交的步驟保留，並以 `committed` 行列出。
-- **在哪裡跑。** 全部在 GPU 上；只有 `fraig` 的 SAT 階段用 CPU 執行緒（上限由 `aig -t` 決定）。
+- **執行環境。** 最佳化需要 CUDA。`fraig` 的 SAT 求解與 `rewire` 的 window 選取和重建使用 CPU。`aig -t` 只限制 SAT 的執行緒數。
 
 各指令在實際圖上的效果與時間見 [效能量測與結果](Benchmarks)。

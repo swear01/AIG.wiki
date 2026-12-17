@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `6ca321c`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `cd90b40`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -339,7 +339,7 @@ OPTIONS:
 
 ## 別名
 
-別名只代表另一個指令，或一串固定的指令。
+別名可代表另一個指令，或依序執行多個指令。
 
 | 別名 | 等於 |
 | --- | --- |
@@ -347,7 +347,7 @@ OPTIONS:
 
 ### resyn2rs
 
-依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
 Run the balance, rewrite, refactor and resubstitution sequence
@@ -358,15 +358,18 @@ resyn2rs [OPTIONS]
 
 OPTIONS:
   -h,     --help              Print this help message and exit
+          --compact           Run 13 passes with resub -N 2. Unless -F is given, start at -F 2
+                              and switch to -F 3 if the first resub removes more ANDs than the
+                              following rewrite
           --max-depth UINT    Global logic depth limit for every pass (default: the depth each
                               pass starts from)
-  -F UINT:INT in [0 - 9]      Fanout levels of observability don't-cares in every resub (0 to
-                              9, default 0)
+  -F UINT:INT in [0 - 9]      Fix observability don't-care levels for every resub (0 to 9,
+                              default 0 without --compact)
 ```
 
 ### kick3
 
-依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
 resyn2rs, then three rounds of depth kick, area recovery and fraig: fewest ANDs
@@ -390,7 +393,7 @@ rewrite -z; resyn2rs -F 3; rewrite -d --relax 2; resyn2rs -F 3; refactor -z -N
 
 ### qualrs
 
-依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
 resyn2rs, fraig, a depth kick and two more resyn2rs: fewer ANDs and levels
@@ -409,7 +412,7 @@ Steps: resyn2rs; fraig; rewrite -d --relax 1; resyn2rs; resyn2rs
 
 ### depthrs
 
-依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
 resyn2rs, depth restructuring until the depth stops dropping, then resyn2rs
@@ -428,7 +431,7 @@ Steps: resyn2rs; rewrite -d --rounds 0; resyn2rs
 
 ### cleanrs
 
-依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
 resyn2rs followed by a cheap sharing cleanup
@@ -447,7 +450,7 @@ Steps: resyn2rs; refactor; rewrite -z; balance
 
 ### polish
 
-依序執行一串固定的指令，展開後的順序見 [指令總覽](Command-Reference#別名)。
+指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
 Area polish within the depth the flow starts from; rerun it until ANDs stop

@@ -5,7 +5,7 @@
 **`aig` 本身不呼叫任何 LLM。** 它提供一個對 LLM 友善的介面，讓外部的 LLM 代理一條一條下指令、看結果、決定下一步：
 
 - **逐行協定：** 每條指令剛好回一行 `ok` 或 `error: <訊息>`。
-- **單輪指令：** 每條指令只做一個 pass，效果和成本都看得到。
+- **單步與流程。** 可以逐步評估，也可以用一條指令執行多個 pass。
 - **`stats` 的 `last_ms`：** 前一條指令的引擎時間。
 - **差異檢查點：** 便宜到可以每一步都存。
 - **MCP server 和 Python driver：** 把上述介面包成工具。
@@ -14,19 +14,19 @@ repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。�
 
 ## 為什麼要讓 LLM 組流程
 
-固定腳本（resyn2、resyn2rs）對每張圖都跑同一串指令。不同的圖適合不同的流程：
+標準的 resyn2 和 `resyn2rs` 對每張圖都跑同一串指令。`resyn2rs --compact` 會依前幾步省下的 AND 數調整後續 `resub` 的扇出搜尋層數。可依圖的特性挑選流程。
 
 - 深窄圖適合先降深度，再用多出來的深度餘裕省 AND。
 - 有大量功能重複的圖，`fraig` 很有效。
 - 有些圖在 `resub -N 2` 上收益最大。
 
-專案原本的目標，就是讓 LLM 在固定的時間預算內試出比 resyn2 更好的流程。引擎因此設計成單輪、可分支、可量時間的形式。
+專案原本的目標，就是讓 LLM 在固定的時間預算內試出比 resyn2 更好的流程。代理可用檢查點建立分支，逐條量測指令的時間。
 
 ## 層次
 
 | 層 | 在哪裡 | 做什麼 |
 | --- | --- | --- |
-| 引擎 | `aig` 互動模式 | 逐行協定、單輪指令、`stats`、檢查點 |
+| 引擎 | `aig` 互動模式 | 逐行協定、最佳化指令、`stats`、檢查點 |
 | driver | `tools/explore/aigdriver.py` | 包一個 `aig` 程序：送指令、解析回應、逾時即終止、每條指令各拿一次 GPU 鎖、JSONL trace、記錄流程、`replay()` 重播成 `aig -f` 腳本 |
 | MCP server | `tools/explore/mcp_server.py` | 不依賴 SDK 的 MCP stdio server，把 driver 包成工具，維護最佳狀態與預算 |
 | 外部 runner | 工具之外 | 啟動 LLM、送提示、預算用完前請它繼續、最後驗證結果 |
@@ -37,7 +37,7 @@ repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。�
 
 - 讀到 `ok` 或 `error:` 開頭的行，就代表這條指令結束。
 - 不要送空白行或 `#` 註解，因為它們沒有回應。
-- 錯誤不改變目前的圖，可以直接再試別的指令；`resyn2rs` 和具名流程例外，會保留失敗前已完成的步驟，driver 也把這條指令記進流程。
+- 單一 pass 失敗時可以直接再試別的指令。`resyn2rs` 和具名流程會保留失敗前已完成的步驟，driver 逐步記錄這些指令。
 - 每個改圖的指令後面接 `stats`，取得 AND、深度和這條指令的 `last_ms`。
 - 一個 session 只用一個程序。GPU 快照、分析和檢查點都留在這個程序裡；重開程序要重新 `read`。
 
@@ -102,7 +102,7 @@ server 另外寫出幾個檔案：
 
 ```text
 You are optimizing an And-Inverter Graph with a GPU logic-synthesis engine, through tools.
-Each `run` call executes engine commands (one pass each) on the current graph and reports
+Each `run` call executes engine commands on the current graph and reports
 ands/depth/time. Every command accepts --max-depth N (default: the run's cap); a pass never
 exceeds it.
 - balance [-l]: rebuild AND trees for depth.
@@ -118,7 +118,9 @@ exceeds it.
 - resub [-K 4..12] [-N 0..2] [-F 0..9] [-z]: Boolean resubstitution with up to N new ANDs;
   -F adds observability don't-cares.
 - fraig [-K K] [-N N] [-W W] [-C N] [--rounds N]: merge proven functionally equivalent nodes.
-- resyn2rs [-F F]: the 18-pass resyn2rs script in one command.
+- resyn2rs [--compact] [-F F] runs 18 passes by default. Try --compact for 13 passes with
+  two or three fanout levels chosen from early area gains. Explicit -F fixes the level count
+  for every resub. Compare both from the same checkpoint within the depth limit.
 - Named flows, good starting points (each a fixed sequence run as one command):
   kick3 (resyn2rs -F 3, then three rounds of depth kick + refactor -z/resub -z/fraig + recovery; fewest ANDs, up to tens of times the cost of resyn2rs),
   qualrs (resyn2rs; fraig; rewrite -d --relax 1; resyn2rs; resyn2rs: fewer ANDs and levels),
