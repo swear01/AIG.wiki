@@ -38,6 +38,8 @@ ctest --test-dir build --output-on-failure
 
 每個測試是一支小型 C++ 執行檔，失敗時回傳非零值，不使用測試框架。測試涵蓋 AIGER 讀寫、規範化、cut、選擇、提交、各 pass、逐行協定、檢查點，以及 `tools/explore` 的 driver 和 MCP server。
 
+`test_gpu_resub` 也檢查寬視窗搜尋沒有候選時能否沿用結果，以及改變圖或選項後是否重新搜尋。
+
 需要 GPU 的測試在沒有 CUDA 裝置的機器上回報為略過（skipped），其餘照常執行，所以沒有 GPU 的機器也能建置並跑不需要裝置的測試。
 
 有些測試用外部的 [ABC](https://github.com/berkeley-abc/abc) 檢查輸出和輸入是否等價。ABC 不是 `aig` 的依賴，也不是建置的輸入：測試在執行時找環境變數 `AIG_ABC` 指定的執行檔，沒有就找 `PATH` 上的 `abc`；都找不到時這些測試回報為略過。
