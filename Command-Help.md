@@ -2,7 +2,7 @@
 
 這一頁由 `tools/wiki/command-help.sh` 從 `aig` 執行檔產生，內容是每個指令 `-h` 的原文。不要手動修改；旗標變動時重新產生。
 
-產生時的原始碼 commit 為 `cd90b40`。各指令的白話說明見 [指令總覽](Command-Reference)。
+產生時的原始碼 commit 為 `c2dcf80`。各指令的白話說明見 [指令總覽](Command-Reference)。
 
 每個指令一節；只代表其他指令的名稱列在最後的「別名」一節。
 
@@ -350,7 +350,7 @@ OPTIONS:
 指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
-Run the balance, rewrite, refactor and resubstitution sequence
+Run 13 passes of balance, resub -N 2, rewrite and refactor
 
 
 resyn2rs [OPTIONS]
@@ -358,13 +358,11 @@ resyn2rs [OPTIONS]
 
 OPTIONS:
   -h,     --help              Print this help message and exit
-          --compact           Run 13 passes with resub -N 2. Unless -F is given, start at -F 2
-                              and switch to -F 3 if the first resub removes more ANDs than the
-                              following rewrite
           --max-depth UINT    Global logic depth limit for every pass (default: the depth each
                               pass starts from)
-  -F UINT:INT in [0 - 9]      Fix observability don't-care levels for every resub (0 to 9,
-                              default 0 without --compact)
+  -F UINT:INT in [0 - 9]      Fix observability don't-care levels for all four resubs (0 to 9,
+                              0 disables). By default start at 2 and switch to 3 if the first
+                              resub removes more ANDs than the following rewrite
 ```
 
 ### kick3
@@ -372,7 +370,7 @@ OPTIONS:
 指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
-resyn2rs, then three rounds of depth kick, area recovery and fraig: fewest ANDs
+resyn2rs -F 3, then three rounds of depth restructuring, area recovery and fraig
 
 
 kick3 [OPTIONS]
@@ -396,7 +394,7 @@ rewrite -z; resyn2rs -F 3; rewrite -d --relax 2; resyn2rs -F 3; refactor -z -N
 指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
-resyn2rs, fraig, a depth kick and two more resyn2rs: fewer ANDs and levels
+resyn2rs, fraig, depth restructuring and two more resyn2rs passes
 
 
 qualrs [OPTIONS]
@@ -434,7 +432,7 @@ Steps: resyn2rs; rewrite -d --rounds 0; resyn2rs
 指令順序與選項見 [指令總覽](Command-Reference#別名)。
 
 ```text
-resyn2rs followed by a cheap sharing cleanup
+resyn2rs followed by refactor, rewrite -z and balance
 
 
 cleanrs [OPTIONS]

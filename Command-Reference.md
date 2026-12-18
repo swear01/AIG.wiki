@@ -32,20 +32,21 @@
 | 名稱 | 用途 | 等於 |
 | --- | --- | --- |
 | `b` | `balance` 的簡寫 | `balance`，選項相同 |
-| `resyn2rs [-F 0..9] [--max-depth D]` | 標準流程，依 ABC 的順序跑 18 步，預設 `-F 0` | `b`、`resub -K 6`、`rewrite`、`resub -K 6 -N 2`、`refactor`、`resub -K 8`、`b`、`resub -K 8 -N 2`、`rewrite`、`resub -K 10`、`rewrite -z`、`resub -K 10 -N 2`、`b`、`resub -K 12`、`refactor -z`、`resub -K 12 -N 2`、`rewrite -z`、`b` |
-| `resyn2rs --compact [-F 0..9] [--max-depth D]` | 精簡流程，跑 13 步，四次 `resub` 都用 `-N 2` | `b`、`resub -K 6 -N 2`、`rewrite`、`refactor`、`b`、`resub -K 8 -N 2`、`rewrite -z`、`resub -K 10 -N 2`、`b`、`refactor -z`、`resub -K 12 -N 2`、`rewrite -z`、`b` |
-| `kick3 [--max-depth D]` | 具名流程，AND 最少：在 `resyn2rs -F 3` 之後做三輪「擾動再回收」，時間比 `resyn2rs` 長很多 | `resyn2rs -F 3`，接著兩輪 `rewrite -d --relax 4`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`；`rewrite -z`；`refactor -z`；`rewrite -z`；`resyn2rs -F 3`，最後一輪 `rewrite -d --relax 2`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`。完整步驟用 `kick3 -h` 查。 |
-| `qualrs [--max-depth D]` | 具名流程，AND 和深度都比 `resyn2rs` 少 | `resyn2rs`；`fraig`；`rewrite -d --relax 1`；`resyn2rs`；`resyn2rs` |
-| `depthrs [--max-depth D]` | 具名流程，深度最低，通常多花一些 AND | `resyn2rs`；`rewrite -d --rounds 0`；`resyn2rs` |
-| `cleanrs [--max-depth D]` | 具名流程，幾乎不加時間地比 `resyn2rs` 再省一些 AND | `resyn2rs`；`refactor`；`rewrite -z`；`balance` |
-| `polish [--max-depth D]` | 具名流程，給已經最佳化、深度已定的圖在同一深度內再省 AND；重複執行到 AND 不再減少 | `resyn2rs -F 2`；`resub -K 12 -N 2 -F 4`；`rewrite -z`；`refactor -z -N 12`；`resub -K 10 -N 2 -F 2 -z` |
+| `resyn2rs [-F 0..9] [--max-depth D]` | 共 13 步，四次 `resub` 的 `-F` 依下方規則決定 | `b`、`resub -K 6 -N 2`、`rewrite`、`refactor`、`b`、`resub -K 8 -N 2`、`rewrite -z`、`resub -K 10 -N 2`、`b`、`refactor -z`、`resub -K 12 -N 2`、`rewrite -z`、`b` |
+| `kick3 [--max-depth D]` | 做三輪深度重組、面積回收與等價合併 | `resyn2rs -F 3`，接著兩輪 `rewrite -d --relax 4`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`；`rewrite -z`；`refactor -z`；`rewrite -z`；`resyn2rs -F 3`，最後一輪 `rewrite -d --relax 2`；`resyn2rs -F 3`；`refactor -z -N 6`；`resub -z -K 6`；`resyn2rs -F 3`；`fraig`；`resyn2rs -F 3`。完整步驟用 `kick3 -h` 查。 |
+| `qualrs [--max-depth D]` | 搭配等價合併與深度重組，兼顧面積和深度 | `resyn2rs`；`fraig`；`rewrite -d --relax 1`；`resyn2rs`；`resyn2rs` |
+| `depthrs [--max-depth D]` | 反覆重組直到深度不再下降，再回收面積 | `resyn2rs`；`rewrite -d --rounds 0`；`resyn2rs` |
+| `cleanrs [--max-depth D]` | 在 `resyn2rs` 後再做因式分解、改寫與平衡 | `resyn2rs`；`refactor`；`rewrite -z`；`balance` |
+| `polish [--max-depth D]` | 在起始深度內嘗試減少 AND。可手動重跑，直到 AND 不再減少 | `resyn2rs -F 2`；`resub -K 12 -N 2 -F 4`；`rewrite -z`；`refactor -z -N 12`；`resub -K 10 -N 2 -F 2 -z` |
 | resyn2（腳本，不是指令） | ABC 的標準流程，也是這個專案比較品質和速度的基準 | `balance`；`rewrite`；`refactor`；`balance`；`rewrite`；`rewrite -z`；`balance`；`refactor -z`；`rewrite -z`；`balance`。比較時每一步都帶同一個 `--max-depth D`，D 通常取原始輸入的深度。 |
 
-兩種 `resyn2rs` 都把明訂的 `-F` 套用到每個 [`resub`](Command-resub)。省略 `-F` 時，`--compact` 的第一次 `resub` 往扇出方向看兩層。若它比緊接的 `rewrite` 省下更多 AND，後三次就改看三層。平手或 `rewrite` 省得更多時，仍看兩層。
+`resyn2rs` 明訂 `-F` 時，四次 [`resub`](Command-resub) 都用指定值。`-F 0` 關閉可觀察性 don't-care 搜尋。省略 `-F` 時，第一次 `resub` 往扇出方向看兩層。若它比緊接的 `rewrite` 省下更多 AND，後三次就改看三層。平手或 `rewrite` 省得更多時，仍看兩層。
 
-`resyn2rs` 的 `--max-depth D` 適用於每一步。省略時，每一步都以該步開始時的深度為上限。執行步驟或讀取統計資料失敗時，已完成的步驟會保留，錯誤訊息前的 `committed` 行會列出各步實際使用的選項。見[兩種流程的比較範例](Usage#比較標準與精簡流程)。
+`resyn2rs` 的 `--max-depth D` 適用於每一步。省略時，每一步都以該步開始時的深度為上限。執行步驟或讀取統計資料失敗時，已完成的步驟會保留，錯誤訊息前的 `committed` 行會列出各步實際使用的選項。見[扇出搜尋範例](Usage#resyn2rs-的扇出搜尋)。
 
-具名流程（`kick3`、`qualrs`、`depthrs`、`cleanrs`、`polish`）的 `--max-depth` 用於每一步；省略時每一步以它開始時的深度為上限（`resyn2rs` 步驟照它自己的規則逐步保層），`polish` 則以整條流程開始時的深度為每一步的上限，所以流程不會增加深度。任何一步失敗就停下，已完成的步驟保留，並在錯誤標記前各印一行 `committed <指令>`（失敗的步驟是 `resyn2rs` 時，接著列出它自己完成的 pass）。`-h` 列出展開後的步驟。
+具名流程中的 `resyn2rs` 也跑相同的 13 步。`qualrs`、`depthrs` 和 `cleanrs` 每次呼叫 `resyn2rs` 都會重新決定扇出層數。`kick3` 的 `resyn2rs` 固定用 `-F 3`，`polish` 的 `resyn2rs` 固定用 `-F 2`。
+
+具名流程指定的 `--max-depth D` 適用於每一步。省略時，`polish` 以整條流程開始時的深度為上限，其餘流程逐步保層。任何一步失敗就停下，並在錯誤標記前列出已完成的指令。若失敗的是 `resyn2rs`，還會列出它已完成的 pass。用 `-h` 可查各流程的步驟。
 
 ## 怎麼挑指令
 
@@ -55,8 +56,8 @@
 | 減少 AND | `rewrite`、`refactor`、`resub`；從原始輸入出發時第一輪效果最大。反覆迭代時在 `resyn2rs` 之間插入 `dcrefactor -z` |
 | 跳出局部最佳 | `rewrite -z`、`refactor -z`：AND 不變，但改變結構，讓下一條指令找到新機會；`cover` 重組得更多，接 `resyn2rs; fraig; resyn2rs`，AND 較少才保留 |
 | 合併功能重複的邏輯 | `fraig`，其他指令都做不到這件事 |
-| 一條標準流程 | resyn2 腳本或 `resyn2rs`，見 [別名](#別名) |
-| 更好的起點 | 具名流程：AND 最少用 `kick3`，AND 和深度一起降用 `qualrs`，深度最低用 `depthrs`，便宜地多省一點用 `cleanrs`；已最佳化的圖在同一深度內再省 AND 用 `polish` |
+| 用一條指令取得基準 | `resyn2rs`，見[別名](#別名) |
+| 嘗試其他具名流程 | 面積優先試 `kick3`，兼顧面積和深度試 `qualrs`，深度優先試 `depthrs`。想在 `resyn2rs` 後再改寫可試 `cleanrs`，已最佳化的圖可試 `polish`。 |
 
 已經最佳化過的圖，再跑一次單一指令通常只再省很少的 AND；深度有餘裕時（先用 `rewrite -d` 降下來，或放寬 `--max-depth`），面積指令才有更多空間。
 

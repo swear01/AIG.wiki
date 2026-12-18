@@ -14,7 +14,7 @@ repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。�
 
 ## 為什麼要讓 LLM 組流程
 
-標準的 resyn2 和 `resyn2rs` 對每張圖都跑同一串指令。`resyn2rs --compact` 會依前幾步省下的 AND 數調整後續 `resub` 的扇出搜尋層數。可依圖的特性挑選流程。
+可先用 `resyn2rs` 取得基準。它固定跑 13 步，預設依第一次 `resub` 和接續的 `rewrite` 各省下多少 AND，決定後三次 `resub` 的扇出搜尋層數。代理可依圖的特性搭配其他指令。
 
 - 深窄圖適合先降深度，再用多出來的深度餘裕省 AND。
 - 有大量功能重複的圖，`fraig` 很有效。
@@ -114,21 +114,24 @@ exceeds it.
   depth limit); grows the graph on its own, a kick: follow with resyn2rs; fraig; resyn2rs and
   keep it only if ANDs drop.
 - refactor [-z] [-N 2..12]: cone collapse + ISOP factoring (default 10 leaves).
-- dcrefactor [-z] [-N 2..12] [-S 6..16]: refactor that treats leaf-value combinations the graph never produces as don't-cares (proven by exhaustively simulating a window of S leaves, cut leaves included; a cut with S or more leaves is factored exactly); slower than refactor, alternating it with resyn2rs saves more ANDs than extra resyn2rs.
+- dcrefactor [-z] [-N 2..12] [-S 6..16]: refactor that treats leaf-value combinations the graph never produces as don't-cares (proven by exhaustively simulating a window of S leaves, cut leaves included; a cut with S or more leaves is factored exactly). Try alternating it with resyn2rs.
 - resub [-K 4..12] [-N 0..2] [-F 0..9] [-z]: Boolean resubstitution with up to N new ANDs;
   -F adds observability don't-cares.
 - fraig [-K K] [-N N] [-W W] [-C N] [--rounds N]: merge proven functionally equivalent nodes.
-- resyn2rs [--compact] [-F F] runs 18 passes by default. Try --compact for 13 passes with
-  two or three fanout levels chosen from early area gains. Explicit -F fixes the level count
-  for every resub. Compare both from the same checkpoint within the depth limit.
-- Named flows, good starting points (each a fixed sequence run as one command):
-  kick3 (resyn2rs -F 3, then three rounds of depth kick + refactor -z/resub -z/fraig + recovery; fewest ANDs, up to tens of times the cost of resyn2rs),
-  qualrs (resyn2rs; fraig; rewrite -d --relax 1; resyn2rs; resyn2rs: fewer ANDs and levels),
-  depthrs (resyn2rs; rewrite -d --rounds 0; resyn2rs: lowest depth, usually more ANDs),
-  cleanrs (resyn2rs; refactor; rewrite -z; balance: a few ANDs fewer at almost no cost),
-  polish (resyn2rs -F 2; resub -K 12 -N 2 -F 4; rewrite -z; refactor -z -N 12; resub -K 10 -N 2 -F 2 -z: area polish of an already optimized graph within its depth; repeat while ANDs fall).
-Passes take about 1-500 ms. Lowering depth below the limit early can open room for area moves
-later, because passes may use slack up to --max-depth (refactor only with -l). --max-depth above the limit is rejected.
+- resyn2rs [-F 0..9] runs 13 passes, including four resub -N 2 passes. The first uses two
+  fanout levels. If it removes more ANDs than the following rewrite, the last three use
+  three levels. Otherwise they keep two. Explicit -F fixes the level count for all four
+  passes. Use -F 0 to disable observability don't-cares.
+- Each named flow runs as one command. Every resyn2rs without -F adapts to its current input.
+  kick3 begins with resyn2rs -F 3 and runs three rounds of depth restructuring and area recovery.
+  qualrs runs resyn2rs, fraig, rewrite -d --relax 1 and two more resyn2rs.
+  depthrs runs resyn2rs, rewrite -d --rounds 0 and resyn2rs.
+  cleanrs runs resyn2rs, refactor, rewrite -z and balance.
+  polish runs resyn2rs -F 2, resub -K 12 -N 2 -F 4, rewrite -z, refactor -z -N 12 and
+  resub -K 10 -N 2 -F 2 -z. Repeat while ANDs fall.
+Use reported engine times to estimate the cost of each flow.
+Lowering depth below the limit early can open room for area moves later,
+because passes may use slack up to --max-depth (refactor and dcrefactor only with -l). --max-depth above the limit is rejected.
 Objective: fewest ANDs with depth <= T; ties go to lower depth. States deeper than T do not count.
 Use checkpoint/restore to branch: try an idea, compare, go back. Batch several commands per
 `run` call. Keep going until the budget says STOP.

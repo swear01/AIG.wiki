@@ -104,9 +104,11 @@ print(cmd("stats"))   # ['ands=... depth=... pis=... pos=... last_ms=...']
 
 不要送空白行或註解行給互動程序，它們沒有回應，讀取端會一直等。repo 的 `tools/explore/aigdriver.py` 是完整的 driver，加上逾時、trace 和檢查點，見 [LLM 介面](LLM-Interface)。
 
-## 比較標準與精簡流程
+## resyn2rs 的扇出搜尋
 
-想用較少步驟搜尋較小的圖時，可從同一份輸入比較 `resyn2rs` 和 `resyn2rs --compact`。下例用檢查點保留輸入，兩次 `stats` 各自量到一整條流程的時間。
+直接執行 `resyn2rs` 即可跑完 [13 個步驟](Command-Reference#別名)。第一次 `resub` 往扇出方向看兩層。若這一步比接著的 `rewrite` 省下更多 AND，後三次 `resub` 都改看三層。平手或 `rewrite` 省得更多時，仍看兩層。
+
+要固定搜尋範圍，可用 `resyn2rs -F 3` 讓四次 `resub` 都看三層。下例從同一份輸入試跑預設值和 `-F 0`，觀察關閉可觀察性 don't-care 搜尋的影響。
 
 ```text
 read in.aig
@@ -114,14 +116,12 @@ checkpoint input
 resyn2rs
 stats
 restore input
-resyn2rs --compact
+resyn2rs -F 0
 stats
 discard input
 ```
 
-先看兩次 `depth` 是否符合目標，再比較 `ands` 和 `last_ms`。要保留兩個結果，可在兩次 `stats` 後分別加上 `write standard.aig` 和 `write compact.aig`。同名檔案會被覆寫。
-
-標準流程跑 18 步，預設關閉可觀察性 don't-care 搜尋。精簡流程跑 13 步，會根據第一次 `resub` 和隨後 `rewrite` 的 AND 降幅決定後續搜尋範圍。要固定範圍可用 `resyn2rs --compact -F 3`，四次搜尋都看三層扇出。用 `-F 0` 可全部關閉。完整步驟見[指令總覽](Command-Reference#別名)。
+先看兩次 `depth` 是否符合目標，再比較 `ands` 和 `last_ms`。每次 `stats` 顯示前一條 `resyn2rs` 執行全部 13 步的時間。
 
 ## 用同一個起點比較兩條流程
 

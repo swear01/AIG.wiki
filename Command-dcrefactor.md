@@ -21,7 +21,7 @@ dcrefactor [-N 2..12] [-S 6..16] [-z] [-l] [--max-depth D]
 ## 效果
 
 - 單獨跑一次，比 `refactor` 多省一點 AND，時間是 `refactor` 的數倍。
-- 在 keep-best 迴圈裡和 `resyn2rs` 交替（`resyn2rs; dcrefactor -z`），同樣的時間內比多跑幾次 `resyn2rs` 省更多 AND，深度不變或更淺。
+- 可交替執行 `resyn2rs` 和 `dcrefactor -z`。每輪用 `stats` 比較結果，在深度符合要求的圖中保留 AND 較少的那一張。
 - `-S 10` 較快，`-S 14` 偶爾多省一些。
 
 ## 怎麼做
