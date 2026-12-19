@@ -12,7 +12,7 @@
 | [`run`](Command-IO) | | 保留給指令佇列；目前直接回 `ok` |
 | [`balance`](Command-balance) | `[-l] [--max-depth D]` | 重新配對 AND 樹，降低深度 |
 | [`rewrite`](Command-rewrite) | `[-z] [--rounds N] [--max-depth D]` | 用 4 輸入 cut 和預先算好的子圖庫做局部改寫，減少 AND |
-| [`rewrite -d`](Command-rewrite#rewrite--d降低深度) | `[--relax L] [--rounds N] [-v] [--max-depth D]` | 用積之和的平衡樹重建，降低深度 |
+| [`rewrite -d`](Command-rewrite#rewrite--d降低深度) | `[-K 4..6] [-C 2..16] [--relax L] [--rounds N] [-v] [--max-depth D]` | 用積之和的平衡樹重建，降低深度 |
 | [`cover`](Command-cover) | `[-v] [--max-depth D]` | 用 cut 數最少的 4 輸入覆蓋重建整張圖；單獨用會增加 AND，是 keep-best 迴圈裡的擾動步驟 |
 | [`refactor`](Command-refactor) | `[-N 2..12] [-z] [-l] [--max-depth D]` | 把較大的 cut 摺成真值表，重新因式分解 |
 | [`dcrefactor`](Command-dcrefactor) | `[-N 2..12] [-S 6..16] [-z] [-l] [--max-depth D]` | 同 `refactor`，但把 cut 輸入不會出現的取值組合當 don't-care |
