@@ -1,6 +1,6 @@
 # 架構
 
-這一頁說明 `aig` 的整體設計：設計原則、圖在 GPU 上怎麼表示、一個最佳化 pass 怎麼從候選走到提交、深度怎麼控制、記憶體怎麼安排，以及檢查點怎麼只存差異。各 pass 自己的演算法見 [各 pass 的做法](Architecture-Passes)。精確定義在 repo 的 [docs/architecture.md](https://github.com/swear01/AIG/blob/main/docs/architecture.md)。
+這一頁說明 `aig` 的整體設計（獨立的 CPU 程式見[小型電路的 CPU 搜尋](CPU-Search)）：設計原則、圖在 GPU 上怎麼表示、一個最佳化 pass 怎麼從候選走到提交、深度怎麼控制、記憶體怎麼安排，以及檢查點怎麼只存差異。各 pass 自己的演算法見 [各 pass 的做法](Architecture-Passes)。精確定義在 repo 的 [docs/architecture.md](https://github.com/swear01/AIG/blob/main/docs/architecture.md)。
 
 ## 設計原則
 
@@ -8,7 +8,7 @@
 
 | 規則 | 理由 |
 | --- | --- |
-| **只支援 CUDA 建置。** 裝置執行邏輯搜尋，沒有 CPU 後端。 | CPU 負責檔案編解碼、`fraig` 的 SAT 求解，以及 `rewire` 的 window 選取與重建。`rewire` 在 GPU 上執行每條鏈的搜尋。 |
+| **`aig` 只支援 CUDA。** 裝置執行邏輯搜尋，沒有 CPU 後端。 | CPU 負責檔案編解碼、`fraig` 的 SAT 求解，以及 `rewire` 的 window 選取與重建。`rewire` 在 GPU 上執行每條鏈的搜尋。 |
 | **把排程和搜尋規則分開。** | GPU 依圖的層寬、待評估的根數與工作區容量選擇如何分批。影響候選範圍或平手順序的條件另見 [各 pass 的做法](Architecture-Passes)。 |
 | **每次替換都要保持輸出功能。** | `resub -F` 只有在視窗涵蓋根的所有引用時才會使用 don't-care。`fraig` 只合併經窮舉或 SAT 證明等價的節點。 |
 | **深度是一級指標。** 每個 pass 都守住全圖深度上限。 | 只看 AND 數的最佳化會把電路越弄越深；深度和面積一起報，比較才公平。 `fraig` 依根排序壓縮時，若輸出超過深度上限，就在讀取排序鍵之前停止提交。 |
@@ -18,7 +18,7 @@
 
 ## 程式結構
 
-`aig` 是單一執行檔。批次模式和互動模式共用同一份指令表：命令迴圈讀一行、切 token、查表，再交給該指令的參數解析器（CLI11）。程序在整個 session 內持有目前的圖、可重用的 GPU 工作區、檢查點和 `fraig` 的 SAT 執行緒池。`rewire` 在一次指令的所有回合間共用另一組執行緒。
+`aig` 的所有指令都在同一個執行檔裡。批次模式和互動模式共用同一份指令表：命令迴圈讀一行、切 token、查表，再交給該指令的參數解析器（CLI11）。程序在整個 session 內持有目前的圖、可重用的 GPU 工作區、檢查點和 `fraig` 的 SAT 執行緒池。`rewire` 在一次指令的所有回合間共用另一組執行緒。
 
 ## 圖在 GPU 上長什麼樣子
 

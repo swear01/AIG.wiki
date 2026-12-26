@@ -12,6 +12,14 @@
 
 repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。實際呼叫 LLM 的程式（啟動模型、送提示、管理預算和續跑）放在 repo 外。
 
+## 為什麼需要 MCP
+
+`aig` 是一般的 CLI，自己寫腳本或互動操作時用不到 MCP。`tools/explore/` 的 MCP server 是選用的一層，替 LLM 處理直接用 shell 時的三個問題：
+
+- **狀態。** 每次呼叫都重開程序的話，GPU 上的圖和檢查點就沒了。server 讓同一個 `aig` 程序一直開著。
+- **限制。** server 檢查深度上限，並計算時間、指令數和工具呼叫數。
+- **最佳結果。** server 自動保存目前最好的圖和對應的指令序列。
+
 ## 為什麼要讓 LLM 組流程
 
 可先用 `resyn2rs` 取得基準。它固定跑 13 步，預設依第一次 `resub` 和接續的 `rewrite` 各省下多少 AND，決定後三次 `resub` 的扇出搜尋層數。代理可依圖的特性搭配其他指令。
@@ -47,7 +55,7 @@ repo 可以說明 LLM 該怎麼用這個工具，例如本頁的建議指示。�
 
 | 工具 | 參數 | 回應 |
 | --- | --- | --- |
-| `run` | `commands`：1–20 條引擎指令 | 依序執行，遇到第一個錯誤就停。每條回報 AND、深度相對前一狀態的變化和引擎時間，例如 `refactor -z -N 12 -> ands=612000 (-1234) depth=460 (+2) 45.1ms *best*`。最後附最佳狀態、剩餘預算（含已用百分比）和進度。預算用完時回 `STOP`。 |
+| `run` | `commands`：1–20 條會改圖的最佳化指令 | 依序執行，遇到第一個錯誤就停。每條回報 AND、深度相對前一狀態的變化和引擎時間，例如 `refactor -z -N 12 -> ands=612000 (-1234) depth=460 (+2) 45.1ms *best*`。最後附最佳狀態、剩餘預算（含已用百分比）和進度。預算用完時回 `STOP`。 |
 | `status` | | 目前狀態、流程長度、最佳狀態、剩餘預算、進度，以及檢查點樹 |
 | `checkpoint` | `name` | 存下目前的圖，回應檢查點樹和記憶體 |
 | `restore` | `name` | 回到檢查點，不計引擎預算 |
@@ -108,8 +116,7 @@ exceeds it.
 - balance [-l]: rebuild AND trees for depth.
 - rewrite [-z] [--rounds N]: 4-input cut rewriting with a precomputed library; -z accepts
   zero-gain moves (perturbs structure for later passes).
-- rewrite -d [--relax L] [--rounds N]: depth-oriented SOP balancing (like ABC &if -g);
-  lowers depth, usually costs ANDs.
+- rewrite -d [-K 4..6] [-C 2..16] [--relax L] [--rounds N]: depth-oriented SOP balancing (like ABC &if -g); lowers depth, usually costs ANDs. -K 5 or 6 uses wider cuts (often shallower, slower); -C, only with -K 5 or 6, is the number of cuts kept per node.
 - cover: rebuild the whole graph from a 4-input cut cover with the fewest cuts (within the
   depth limit); grows the graph on its own, a kick: follow with resyn2rs; fraig; resyn2rs and
   keep it only if ANDs drop.
@@ -117,6 +124,7 @@ exceeds it.
 - dcrefactor [-z] [-N 2..12] [-S 6..16]: refactor that treats leaf-value combinations the graph never produces as don't-cares (proven by exhaustively simulating a window of S leaves, cut leaves included; a cut with S or more leaves is factored exactly). Try alternating it with resyn2rs.
 - resub [-K 4..12] [-N 0..2] [-F 0..9] [-z]: Boolean resubstitution with up to N new ANDs;
   -F adds observability don't-cares.
+- rewire [-K 6..16] [-N 3..2048] [-I I] [-M M] [-C 1..64] [-S S] [-T SEC]: adds redundant fanins inside windows, then removes the ones no longer needed; fewer ANDs, no node gets deeper. -I is the number of rounds (default 10). The first round gains the most and the full command is much slower than one resub, so try -I 1 first. -T starts no new round after SEC seconds.
 - fraig [-K K] [-N N] [-W W] [-C N] [--rounds N]: merge proven functionally equivalent nodes.
 - resyn2rs [-F 0..9] runs 13 passes, including four resub -N 2 passes. The first uses two
   fanout levels. If it removes more ANDs than the following rewrite, the last three use
@@ -154,4 +162,4 @@ Use checkpoint/restore to branch: try an idea, compare, go back. Batch several c
 
 ## 外部 runner
 
-外部的 runner 會跑 resyn2 基準，啟動無頭 LLM，只給它上述 MCP 工具，不帶其他設定。它在預算用完前會請 LLM 繼續，最後取「保存的最佳狀態」和「流程重播」中較好的一個，用 `&cec` 驗證。runner 不在 repo 裡，可以接不同的模型供應商；它和 repo 的介面（MCP 設定欄位、`progress.json`、控制 socket、建議提示）寫在 `tools/explore/LLM_GUIDE.md` 和 `tools/explore/README.md`。到目前為止的結果見 [效能與結果](Benchmarks#llm-流程探索)。
+外部的 runner 會跑 resyn2 基準，啟動無頭 LLM，只給它上述 MCP 工具，不帶其他設定。它在預算用完前會請 LLM 繼續，最後取「保存的最佳狀態」和「流程重播」中較好的一個，用 `&cec` 驗證。runner 不在 repo 裡，可以接不同的模型供應商；它和 repo 的介面（MCP 設定欄位、`progress.json`、控制 socket、建議提示）寫在 `tools/explore/LLM_GUIDE.md` 和 `tools/explore/README.md`。
