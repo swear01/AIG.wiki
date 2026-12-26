@@ -12,7 +12,7 @@ aig-search --out front --cpu 600 --threads 4 --seed 1 start*.aig
 
 | 選項 | 用途 |
 | --- | --- |
-| `--cpu S`、`--wall S` | 用掉 S 秒 CPU 或經過 S 秒後停止。 |
+| `--cpu S`、`--wall S` | 用掉 S 秒 CPU 或經過 S 秒後停止。跨過上限的那一段不算入結果，所以實際用量會略高於 S。 |
 | `--epochs N` | 交換 N 次後停止。以上三項至少要給一項。 |
 | `--threads N` | 執行緒數，預設 1。 |
 | `--seed N` | 亂數種子，預設 1。 |
