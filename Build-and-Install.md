@@ -1,10 +1,10 @@
 # 建置與安裝
 
-`aig` 只有一種建置：CUDA 建置，在 Linux 上執行。
+`aig` 只有一種建置：CUDA 建置，在 Linux 上執行。沒有 GPU 時可以只建 `aig-search`，見[只建 CPU 搜尋](#只建-cpu-搜尋)。
 
 ## 需要什麼
 
-- 一張 NVIDIA GPU 和 CUDA Toolkit 13.5（`nvcc` 版本須為 13.5.x，其他版本設定時失敗）。找不到 `nvcc` 時設定步驟直接失敗，沒有不含 CUDA 的建置。
+- 一張 NVIDIA GPU 和 CUDA Toolkit 13.5（`nvcc` 版本須為 13.5.x，其他版本設定時失敗）。找不到 `nvcc` 時設定步驟直接失敗。
 - 支援 C++23 的編譯器。建置預設尋找 GCC 16.2 以上版本，因為程式用到的 C++23 功能在它上面測過；`nvcc` 用同一個編譯器當 host compiler。
 - CMake 3.28 以上和 Ninja。
 - OpenMP（設定時必須找得到）。跑 `tools/explore` 的測試需要 Python 3。
@@ -31,6 +31,15 @@ ninja -C build
 
 建置依序在 `CUDA_HOME`、`CUDA_PATH` 下的 `bin`、`PATH`、`/usr/local/cuda-13.5`、`/usr/local/cuda` 找 `nvcc`；都不在時，設定 `CUDACXX`（或 `-DCMAKE_CUDA_COMPILER`）指向它。
 
+## 只建 CPU 搜尋
+
+```sh
+cmake -S . -B build-cpu -G Ninja -DAIG_CPU_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+ninja -C build-cpu
+```
+
+結果是 `build-cpu/src/search/aig-search`（用法見 [CPU-Search](CPU-Search)）和主機端測試。不需要 CUDA，也不下載依賴。預設針對這台機器的指令集編譯；要給別台機器用時加 `-DAIG_SEARCH_NATIVE=OFF`，會慢一些。
+
 ## 測試
 
 ```sh
@@ -42,6 +51,7 @@ ctest --test-dir build --output-on-failure
 測試依領域分組：
 
 - 主機端：AIGER 讀寫、規範化、NPN 子圖庫與 `test_resub`（配對剪枝對照完整列舉）。
+- CPU 搜尋：`search_test` 逐步檢查等價、深度、面積與重現性，`search_cli_test` 檢查命令列。
 - 需要 GPU（`test_gpu_*`）：分析、`rewrite`、`refactor`、`resub`、`fraig`、`rewrite -d`／`cover`、`rewire`、選擇與追加回合、檢查點，每個 pass 都和主機端的參考實作或等價檢查對照。
 - 命令列：`command_loop_test` 以假引擎檢查逐行協定，包括 `resyn2rs` 的 13 步順序、自動選擇扇出層數、逐步限制深度，以及中途失敗時列出的已提交步驟，也涵蓋呼叫 `resyn2rs` 的具名流程；`aig_binary_test` 與 `refactor_test` 跑真正的 `aig` 執行檔。
 - `wiki_command_help`：確認 `tools/wiki/command-help.sh` 能從各指令的 `-h` 產生 `Command-Help` 頁。

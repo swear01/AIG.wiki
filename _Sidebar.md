@@ -6,6 +6,7 @@
 **使用指南**
 - [使用方式](Usage)
 - [LLM 介面](LLM-Interface)
+- [小型電路的 CPU 搜尋](CPU-Search)
 
 **指令參考**
 - [指令總覽](Command-Reference)
